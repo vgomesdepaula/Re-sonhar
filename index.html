@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Re-sonhar · Sono e saúde</title>
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <!-- SDKs Firebase Compat (mesma base estável do ThaNaMed) -->
@@ -111,7 +112,6 @@ body.locked .app{display:none}
     <label>Senha<input type="password" name="pw" required minlength="6" autocomplete="current-password"></label>
     <div class="err" id="authErr"></div>
     <button class="b" type="submit">Entrar</button>
-    <button class="b s" type="button" data-act="authcreate">Criar acesso com este e-mail</button>
     <button class="link" type="button" data-act="authreset">Esqueci a senha</button>
   </form>
   <div class="m" style="margin-top:14px">Nuvem: <b id="authProv">Firebase Conectado</b></div>
@@ -146,7 +146,7 @@ const firebaseConfig = {
 
 /* Opcional: se quiser travar para apenas 1 ou mais e-mails, coloque entre aspas:
    Exemplo: const ALLOWED_EMAILS = ['alinesilveira@gmail.com']; */
-const ALLOWED_EMAILS = [];
+const ALLOWED_UIDS = ['g1xh5aDk7VMpqT20OqIZ4IuMxnn1', 'n4FWa8w7pINjjoSaGMExjailR1I2'];
 
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
@@ -257,8 +257,38 @@ function normalizeDb(raw){
   return d;
 }
 
+let pendingNodes = new Set();
+let saveTimer = null;
+
+function markDirty(...nodes){
+  nodes.forEach(n => pendingNodes.add(n));
+}
+
 function save(){
   if(!dbRef || !db || isRemoteUpdate) return;
+  if(!pendingNodes.size) return;
+  const nodesToSave = [...pendingNodes];
+  pendingNodes.clear();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    if(!dbRef || !db) return;
+    setSyncStatus('wait', 'Salvando na nuvem...');
+    const updates = {};
+    nodesToSave.forEach(k => {
+      updates[k] = JSON.parse(JSON.stringify(db[k] ?? null));
+    });
+    dbRef.update(updates)
+      .then(()=>setSyncStatus('', 'Sincronizado na nuvem'))
+      .catch(err=>{
+        console.error('Erro ao salvar no Firebase:', err);
+        setSyncStatus('off', 'Erro de sincronização');
+      });
+  }, 150);
+}
+
+function saveFull(){
+  if(!dbRef || !db) return;
+  pendingNodes.clear();
   setSyncStatus('wait', 'Salvando na nuvem...');
   const clean = JSON.parse(JSON.stringify(db));
   dbRef.set(clean)
@@ -728,30 +758,36 @@ const FORMS={
     db.patients.push({id,nome:fd.get('nome'),idade:+fd.get('idade')||0,queixa:fd.get('queixa')||'',aparelho:fd.get('aparelho'),proxRetorno:fd.get('ret')||P(30),medicoId:fd.get('med')||''});
     db.consultas.push({id:uid(),pid:id,num:1,titulo:'Avaliação Inicial',data:ymd(T),anamnese:{},conduta:{},evol:[]});
     ui.ativo=id;ui.cons=null;ui.aba='pac';
+    markDirty('patients','consultas');
   },
-  rec(fd){if(fd.get('pid'))db.receitas.push({id:uid(),pid:fd.get('pid'),data:fd.get('data')||ymd(T),tipo:fd.get('tipo'),valor:+fd.get('valor')||0,desc:fd.get('desc')||''})},
+  rec(fd){if(fd.get('pid')){db.receitas.push({id:uid(),pid:fd.get('pid'),data:fd.get('data')||ymd(T),tipo:fd.get('tipo'),valor:+fd.get('valor')||0,desc:fd.get('desc')||''});markDirty('receitas');}},
   anam(fd){
     const c=cur();if(!c)return;
     c.titulo=fd.get('titulo')||c.titulo;c.data=fd.get('data')||c.data;
     c.anamnese=readAnam(fd,pac(ui.ativo));
+    markDirty('consultas');
   },
   cond(fd){
     const c=cur();if(!c)return;
     c.conduta={diag:fd.get('diag'),aparelho:fd.get('aparelho'),pressao:fd.get('pressao'),umid:fd.get('umid'),interface:fd.get('interface'),ajuste:fd.get('ajuste'),miofun:fd.has('miofun'),orient:fd.get('orient')};
+    markDirty('consultas');
   },
   evol(fd){
     const c=cur();if(!c)return;
     c.evol=c.evol||[];
     c.evol.push({data:fd.get('data')||ymd(T),horas:+fd.get('horas')||0,vazamento:fd.get('vaz'),nota:fd.get('nota')||''});
+    markDirty('consultas');
   },
-  ind(fd){db.medicos.push({id:uid(),nome:fd.get('nome'),esp:fd.get('esp'),clinica:fd.get('cl')||'',contato:fd.get('ct')||'',data:fd.get('data')||ymd(T),motivo:fd.get('mot')||'',relatorio:false})},
+  ind(fd){db.medicos.push({id:uid(),nome:fd.get('nome'),esp:fd.get('esp'),clinica:fd.get('cl')||'',contato:fd.get('ct')||'',data:fd.get('data')||ymd(T),motivo:fd.get('mot')||'',relatorio:false});markDirty('medicos');},
   loc(fd){
     if(!fd.get('pid'))return;
     db.locacoes.push({id:uid(),pid:fd.get('pid'),equip:fd.get('equip')||'CPAP',serie:fd.get('serie')||'—',inicio:fd.get('ini')||ymd(T),valor:+fd.get('valor')||0,proxCobranca:fd.get('cob')||P(30),troca:fd.get('troca')||P(90),trocaItem:fd.get('item')||'Manutenção'});
+    markDirty('locacoes');
   },
   est(fd){
     if(!fd.get('nome'))return;
     db.estoque.push({id:uid(),nome:fd.get('nome'),cat:fd.get('cat'),vinculo:fd.get('vinc')||'',total:+fd.get('total')||0,min:+fd.get('min')||0,valor:+fd.get('valor')||0,extra:0});
+    markDirty('estoque');
   }
 };
 
@@ -775,26 +811,29 @@ const ACT={
     const L=consOf(ui.ativo);
     const c={id:uid(),pid:ui.ativo,num:L.length+1,titulo:'Nova consulta',data:ymd(T),anamnese:{},conduta:{},evol:[]};
     db.consultas.push(c);ui.cons=c.id;
+    markDirty('consultas');
   },
   pacsel(d){ui.ativo=d.id;ui.cons=null;ui.doc=false},
   filtro(d){ui.filtro=d.f},
-  nresolve(d){db.notif[d.k]='ok'},
-  nadiar(d){db.notif[d.k]={adiar:P(7)}},
+  nresolve(d){db.notif[d.k]='ok';markDirty('notif');},
+  nadiar(d){db.notif[d.k]={adiar:P(7)};markDirty('notif');},
   nopen(d){if(!d.pid)return;ui.ativo=d.pid;ui.cons=null;ui.aba='anam'},
   cobrar(d){
     const l=db.locacoes.find(x=>x.id===d.id);if(!l)return;
     db.receitas.push({id:uid(),pid:l.pid,data:ymd(T),tipo:'locacao',valor:l.valor,desc:l.equip+' · cobrança mensal'});
     l.proxCobranca=ymd(addD(parse(l.proxCobranca),30));
+    markDirty('receitas','locacoes');
   },
-  manut(d){const l=db.locacoes.find(x=>x.id===d.id);if(l)l.troca=ymd(addD(parse(l.troca),90))},
-  medok(d){const m=db.medicos.find(x=>x.id===d.id);if(m)m.relatorio=!m.relatorio},
+  manut(d){const l=db.locacoes.find(x=>x.id===d.id);if(l){l.troca=ymd(addD(parse(l.troca),90));markDirty('locacoes');}},
+  medok(d){const m=db.medicos.find(x=>x.id===d.id);if(m){m.relatorio=!m.relatorio;markDirty('medicos');}},
   estadj(d){
     const i=db.estoque.find(x=>x.id===d.id);if(!i)return;
     const delta=+d.d;
     if(d.f==='total')i.total=Math.max(0,i.total+delta);
     else i.extra=Math.max(0,(i.extra||0)+delta);
+    markDirty('estoque');
   },
-  estdel(d){db.estoque=db.estoque.filter(x=>x.id!==d.id)},
+  estdel(d){db.estoque=db.estoque.filter(x=>x.id!==d.id);markDirty('estoque');},
   saveanam(){
     const f=document.querySelector('form[data-form=anam]');if(!f)return;
     FORMS.anam(new FormData(f));ui.msg='Anamnese salva.';
@@ -803,6 +842,7 @@ const ACT={
     const f=document.querySelector('form[data-form=anam]');const c=cur();if(!f||!c)return;
     const a=readAnam(new FormData(f),pac(ui.ativo));a.resumo=null;
     c.anamnese={...a,resumo:gerarResumo(a,pac(ui.ativo))};
+    markDirty('consultas');
   },
   exportdoc(){
     const f=document.querySelector('form[data-form=anam]');const c=cur();if(!f||!c)return;
@@ -819,13 +859,13 @@ const ACT={
     const a=c.anamnese||{};
     ui.msg=copyPlain(docText(a,c,p,a.resumo||gerarResumo(a,p)))?'Texto estruturado copiado.':'Não foi possível copiar automaticamente.';
   },
-  authcreate(){authSubmit(null,true)},
   authreset(){authReset()},
-  seed(){db=seed();ui.ativo='p1';ui.cons=null;ui.mes=11;ui.arm=null;ui.doc=false},
+  seed(){db=seed();ui.ativo='p1';ui.cons=null;ui.mes=11;ui.arm=null;ui.doc=false;markDirty('patients','medicos','consultas','locacoes','estoque','receitas','notif');},
   clear(){
     if(ui.arm!=='clear'){ui.arm='clear';return}
     db={patients:[],consultas:[],locacoes:[],medicos:[],receitas:[],estoque:[],notif:{}};
     ui.ativo=null;ui.cons=null;ui.arm=null;ui.doc=false;
+    markDirty('patients','medicos','consultas','locacoes','estoque','receitas','notif');
   }
 };
 
@@ -843,14 +883,13 @@ const AUTH_ERR={
 function setErr(m){$('#authErr').textContent=m||''}
 function authErrMsg(err){return AUTH_ERR[err&&err.code]||(err&&err.message)||'Não foi possível concluir. Tente novamente.'}
 
-async function authSubmit(fd,create){
+async function authSubmit(fd){
   if(!fd)fd=new FormData(document.querySelector('form[data-form=login]'));
   const e=(fd.get('email')||'').trim().toLowerCase(),p=fd.get('pw')||'';
   if(!e||!p){setErr('Informe e-mail e senha.');return}
   setErr('Conectando...');
   try{
-    if(create) await auth.createUserWithEmailAndPassword(e,p);
-    else await auth.signInWithEmailAndPassword(e,p);
+    await auth.signInWithEmailAndPassword(e,p);
   }catch(err){setErr(authErrMsg(err))}
 }
 
@@ -878,8 +917,8 @@ auth.onAuthStateChanged(user=>{
     return;
   }
   const email=(user.email||'').toLowerCase();
-  if(ALLOWED_EMAILS.length && !ALLOWED_EMAILS.includes(email)){
-    setErr('Este e-mail não está autorizado a acessar a plataforma.');
+  if(ALLOWED_UIDS.length && !ALLOWED_UIDS.includes(user.uid)){
+    setErr('Esta conta não está autorizada a acessar a plataforma.');
     auth.signOut();
     return;
   }
@@ -896,7 +935,7 @@ auth.onAuthStateChanged(user=>{
     const val = snap.val();
     if(!val){
       db = seed();
-      save();
+      saveFull();
     } else {
       db = normalizeDb(val);
     }
@@ -942,7 +981,7 @@ document.addEventListener('click',e=>{
   if(d.act){
     if(d.act!=='clear')ui.arm=null;
     if(ACT[d.act])ACT[d.act](d);
-    const noSave=['setmes','selcons','opencons','pacsel','filtro','closedoc','copyrich','copytext','authcreate','authreset'];
+    const noSave=['setmes','selcons','opencons','pacsel','filtro','closedoc','copyrich','copytext','authreset'];
     if(noSave.includes(d.act)){isRemoteUpdate=true;render();isRemoteUpdate=false;}
     else render();
   }
