@@ -152,7 +152,7 @@ const ALLOWED_UIDS = [...ADMIN_UIDS, ...RESTRICTED_UIDS];
 const RESTRICTED_ABAS = ['visao','loc'];
 const RESTRICTED_ACTS = ['cobrar','manut'];
 const RESTRICTED_FORMS = ['rec','loc'];
-const isRestricted = () => !!USER_UID && RESTRICTED_UIDS.includes(USER_UID);
+const isRestricted = () => Boolean(USER_UID) && RESTRICTED_UIDS.includes(USER_UID);
 
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
