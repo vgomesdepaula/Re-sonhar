@@ -197,7 +197,7 @@ function seed(){
 
 let db=null;
 let isRemoteUpdate=false;
-const ui={aba:'pac',ativo:null,cons:null,mes:11,filtro:'todas',pacQ:'',arm:null,doc:false,msg:'',draft:null,flash:null};
+const ui={aba:'pac',ativo:null,cons:null,mes:11,filtro:'todas',pacQ:'',pacSort:'recentes',arm:null,doc:false,msg:'',draft:null,flash:null};
 
 function setSyncStatus(state, text){
   const dot=$('#syncDot'), txt=$('#syncTxt');
@@ -319,12 +319,7 @@ function notifs(){
     const t=diff(l.troca);
     if(t<=14)out.push({k:`man-${l.id}-${l.troca}`,tipo:'financeiro',pid:l.pid,titulo:`Manutenção: ${l.trocaItem}`,txt:`${pac(l.pid).nome} · ${l.equip} · ${t<0?'vencida':'em '+t+' d'}`});
   });
-  db.medicos.forEach(m=>{
-    if(!m.relatorio){
-      const pid=(db.patients.find(p=>p.medicoId===m.id)||{}).id;
-      out.push({k:`med-${m.id}`,tipo:'medico',pid,titulo:'Devolutiva pendente',txt:`${m.nome} (${m.esp}) aguarda relatório`});
-    }
-  });
+
   db.estoque.forEach(it=>{
     if(disp(it)<=it.min)out.push({k:`est-${it.id}-${disp(it)}`,tipo:'estoque',pid:null,titulo:disp(it)<=0?'Estoque zerado':'Estoque abaixo do mínimo',txt:`${it.nome} · disponível ${disp(it)} de ${it.total} (mínimo ${it.min})`});
   });
@@ -436,7 +431,15 @@ V.pac=()=>{
   return `${hd('Pacientes','Busca, cadastro e histórico de consultas')}
   <div class="g2">
     <div class="card">
-      <input id="q" placeholder="Buscar por nome..." value="${E(ui.pacQ)}" style="margin-bottom:12px">
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <input id="q" placeholder="Buscar por nome..." value="${E(ui.pacQ)}" style="flex:1;min-width:140px">
+        <select id="pacSort" style="width:auto;min-width:155px">
+          <option value="recentes" ${ui.pacSort==='recentes'?'selected':''}>Recentes (máx. 5)</option>
+          <option value="az" ${ui.pacSort==='az'?'selected':''}>Ordem alfabética (A–Z)</option>
+          <option value="retorno" ${ui.pacSort==='retorno'?'selected':''}>Data de retorno</option>
+          <option value="todos" ${ui.pacSort==='todos'?'selected':''}>Todos os pacientes</option>
+        </select>
+      </div>
       <div id="plist">${listPac(q)}</div>
       <details style="margin-top:14px"><summary>+ Novo paciente</summary>
         <form data-form="pac" class="frm">
@@ -454,8 +457,24 @@ V.pac=()=>{
     <div>${detail}</div>
   </div>`;
 };
+function lastAtend(pid){
+  const cs=consOf(pid);let best='';
+  cs.forEach(c=>{
+    if(c.data&&c.data>best)best=c.data;
+    (c.evol||[]).forEach(e=>{if(e.data&&e.data>best)best=e.data});
+  });
+  return best;
+}
 function listPac(q){
-  return db.patients.filter(p=>p.nome.toLowerCase().includes(q)).map(p=>`<button class="pat ${p.id===ui.ativo?'on':''}" data-act="pacsel" data-id="${p.id}"><b>${E(p.nome)}</b> <span class="pill">${E(pacoteOf(p))}</span>
+  let L=db.patients.filter(p=>p.nome.toLowerCase().includes(q));
+  const s=ui.pacSort||'recentes';
+  if(s==='az')L.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  else if(s==='retorno')L.sort((a,b)=>(a.proxRetorno||'9999-12-31').localeCompare(b.proxRetorno||'9999-12-31'));
+  else if(s==='recentes'){
+    L.sort((a,b)=>lastAtend(b.id).localeCompare(lastAtend(a.id)));
+    if(!q)L=L.slice(0,5);
+  }
+  return L.map(p=>`<button class="pat ${p.id===ui.ativo?'on':''}" data-act="pacsel" data-id="${p.id}"><b>${E(p.nome)}</b> <span class="pill">${E(pacoteOf(p))}</span>
     <div class="m">${E(p.queixa)} · retorno ${fmtD(p.proxRetorno)}</div></button>`).join('')||'<div class="empty">Nenhum paciente encontrado.</div>';
 }
 
@@ -590,10 +609,8 @@ V.ind=()=>{
   const maxE=Math.max(1,...Object.values(esp));
   const espList=Object.entries(esp).sort((a,b)=>b[1]-a[1]).map(([e,n])=>prow(e,pc(n,maxE),n+' enc.')).join('')||'<div class="empty">Sem dados.</div>';
   const list=rows.map(m=>`<div class="li"><div style="flex:1;min-width:200px"><b>${E(m.nome)}</b> <span class="pill">${E(m.esp)}</span>
-    <div class="m">${m.enc} paciente(s) encaminhado(s)</div></div>
-    ${m.relatorio?'<span class="pill ok">Devolutiva enviada</span>':'<span class="pill fin">Aguardando relatório</span>'}
-    <button class="b s" data-act="medok" data-id="${m.id}">${m.relatorio?'Desfazer':'Marcar enviada'}</button></div>`).join('')||'<div class="empty">Nenhum médico cadastrado.</div>';
-  return `${hd('Indicações Médicas','Quem encaminha, especialidades e devolutivas')}
+    <div class="m">${m.enc} paciente(s) encaminhado(s)</div></div></div>`).join('')||'<div class="empty">Nenhum médico cadastrado.</div>';
+  return `${hd('Indicações Médicas','Quem encaminha e especialidades')}
   <div class="g2"><div class="card"><h3>Especialidades que mais encaminham</h3>${espList}</div><div class="card"><h3>Médicos indicadores</h3>${list}</div></div>
   <form data-form="ind" class="card"><h3>Cadastrar médico indicador</h3><div class="frm">
     <label>Nome<input name="nome" required></label>
@@ -698,7 +715,7 @@ V.est=()=>{
 V.notif=()=>{
   const all=notifs();
   const L=all.filter(n=>ui.filtro==='todas'||n.tipo===ui.filtro);
-  const F=[['todas','Todas'],['retorno','Retornos de CPAP'],['financeiro','Financeiro / Locações'],['medico','Devolutivas médicas'],['estoque','Estoque']];
+  const F=[['todas','Todas'],['retorno','Retornos de CPAP'],['financeiro','Financeiro / Locações'],['estoque','Estoque']];
   const lab={retorno:['Retorno','ret'],financeiro:['Locação','fin'],medico:['Devolutiva',''],estoque:['Estoque','bad']};
   return `${hd('Central de Notificações',all.length+' pendência(s) ativa(s)')}
   <div class="chips">${F.map(([f,l])=>`<button class="chip ${ui.filtro===f?'on':''}" data-act="filtro" data-f="${f}">${l} (${f==='todas'?all.length:all.filter(n=>n.tipo===f).length})</button>`).join('')}</div>
@@ -736,9 +753,10 @@ V.visao=()=>{
   }).join('');
   const total=sel.c+sel.v;
   const ret7=db.patients.filter(p=>{const d=diff(p.proxRetorno);return d>=0&&d<=7}).length;
-  const det=[...sel.rs].sort((a,b)=>b.data.localeCompare(a.data)).slice(0,8).map(r=>`
+  const det=[...sel.rs].sort((a,b)=>b.data.localeCompare(a.data)).map(r=>`
     <div class="li"><div><span class="pill ${r.tipo==='consulta'?'':'fin'}">${r.tipo==='consulta'?'Consulta':r.tipo==='locacao'?'Locação':'Venda'}</span>
-    <b style="margin-left:6px">${E(pac(r.pid).nome)}</b><div class="m">${fmtD(r.data)} · ${E(r.desc)}</div></div><b>${brl(r.valor)}</b></div>`).join('')||'<div class="empty">Sem lançamentos neste mês.</div>';
+    <b style="margin-left:6px">${E(pac(r.pid).nome)}</b><div class="m">${fmtD(r.data)}${r.desc?' · '+E(r.desc):''}</div></div>
+    <div style="display:flex;gap:8px;align-items:center"><b>${brl(r.valor)}</b><button class="x" type="button" data-act="recdel" data-id="${r.id}" title="Excluir lançamento">${ui.arm==='recdel-'+r.id?'Confirmar?':'✕'}</button></div></div>`).join('')||'<div class="empty">Sem lançamentos neste mês.</div>';
   const popts=db.patients.map(p=>`<option value="${p.id}" ${p.id===ui.ativo?'selected':''}>${E(p.nome)}</option>`).join('');
   return `${hd('Visão Geral','Faturamento e panorama do consultório')}
   <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
@@ -753,7 +771,7 @@ V.visao=()=>{
     <svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${grid}${bars}</svg>
   </div>
   <div class="g2">
-    <div class="card"><h3>Lançamentos de ${sel.lab}</h3>${det}</div>
+    <div class="card"><h3>Lançamentos de ${sel.lab} / ${sel.ano}</h3>${det}</div>
     <form class="card" data-form="rec"><h3>Lançar receita</h3><div class="frm">
       <label>Paciente<select name="pid">${popts}</select></label>
       <label>Tipo<select name="tipo"><option value="consulta">Consulta / atendimento</option><option value="locacao">Locação</option><option value="venda">Venda / acessório</option></select></label>
@@ -802,8 +820,31 @@ const FORMS={
   },
   rec(fd){
     if(isRestricted())return;
-    if(fd.get('tipo')==='venda'&&fd.get('itemId')){registrarVenda(fd.get('itemId'),+fd.get('qtd')||0,fd.get('valor'),fd.get('data'),fd.get('pid')||'');return}
-    if(fd.get('pid')){db.receitas.push({id:uid(),pid:fd.get('pid'),data:fd.get('data')||ymd(T),tipo:fd.get('tipo'),valor:+fd.get('valor')||0,desc:fd.get('desc')||''});markDirty('receitas');}
+    const pid=fd.get('pid')||'',tipo=fd.get('tipo'),dt=fd.get('data')||ymd(T),val=+fd.get('valor')||0,desc=(fd.get('desc')||'').trim();
+    if(tipo==='venda'&&fd.get('itemId')){registrarVenda(fd.get('itemId'),+fd.get('qtd')||0,val,dt,pid);return}
+    if(!pid)return;
+    if(tipo==='consulta'){
+      const L=consOf(pid);
+      const cid=uid();
+      db.consultas.push({id:cid,pid,num:L.length+1,titulo:desc||'Atendimento',data:dt,anamnese:{},conduta:{},evol:[]});
+      db.receitas.push({id:uid(),pid,data:dt,tipo,valor:val,desc:desc||`Consulta ${pad(L.length+1)}`,cid});
+      markDirty('consultas','receitas');
+      ui.flash=`Consulta ${pad(L.length+1)} registrada para ${pac(pid).nome} (${brl(val)}) e adicionada ao histórico.`;
+      return;
+    }
+    if(tipo==='locacao'){
+      const loc=db.locacoes.find(l=>l.pid===pid);
+      if(loc){
+        loc.proxCobranca=ymd(addD(parse(loc.proxCobranca),30));
+        markDirty('locacoes');
+      }
+      db.receitas.push({id:uid(),pid,data:dt,tipo,valor:val,desc:desc||(loc?`${loc.equip} · cobrança mensal`:'Locação')});
+      markDirty('receitas');
+      ui.flash=loc?`Cobrança registrada e próximo vencimento de ${pac(pid).nome} atualizado (+30 dias).`:`Receita de locação registrada para ${pac(pid).nome}.`;
+      return;
+    }
+    db.receitas.push({id:uid(),pid,data:dt,tipo,valor:val,desc});
+    markDirty('receitas');
   },
   venda(fd){
     const nome=(fd.get('pacNome')||'').trim().toLowerCase();let pid='';
@@ -897,7 +938,14 @@ const ACT={
     markDirty('receitas','locacoes');
   },
   manut(d){if(isRestricted())return;const l=db.locacoes.find(x=>x.id===d.id);if(l){l.troca=ymd(addD(parse(l.troca),90));markDirty('locacoes');}},
-  medok(d){const m=db.medicos.find(x=>x.id===d.id);if(m){m.relatorio=!m.relatorio;markDirty('medicos');}},
+  recdel(d){
+    if(isRestricted()||!d.id)return;
+    const armKey='recdel-'+d.id;
+    if(ui.arm!==armKey){ui.arm=armKey;return;}
+    db.receitas=db.receitas.filter(x=>x.id!==d.id);
+    ui.arm=null;
+    markDirty('receitas');
+  },
   estadj(d){
     const i=db.estoque.find(x=>x.id===d.id);if(!i)return;
     const delta=+d.d;
@@ -1061,7 +1109,7 @@ function render(){
   const gp={};NAV.filter(([id])=>!(isRestricted()&&RESTRICTED_ABAS.includes(id))).forEach(([id,icn,lb,g])=>{(gp[g]=gp[g]||[]).push([id,icn,lb])});
   const nN=notifs().length;
   $('#nav').innerHTML=Object.entries(gp).map(([g,items])=>`<small>${g}</small>`+items.map(([id,icn,lb])=>`<button class="${ui.aba===id?'on':''}" data-a="${id}"><span class="ic">${ic(icn)}</span>${lb}${id==='notif'&&nN?` <span class="pill" style="margin-left:auto">${nN}</span>`:''}</button>`).join('')).join('');
-  $('#who').innerHTML=db.patients.length?`<b>${E(pac(ui.ativo).nome)}</b><small>Paciente ativo</small><select id="selPac" style="margin-top:6px;padding:6px">${db.patients.map(p=>`<option value="${p.id}" ${p.id===ui.ativo?'selected':''}>${E(p.nome)}</option>`).join('')}</select>`:'<small>Nenhum paciente</small>';
+  $('#who').innerHTML=db.patients.length?`<b>${E(pac(ui.ativo).nome)}</b><small>Paciente ativo</small><input id="selPacIn" list="selPacList" autocomplete="off" placeholder="Buscar paciente..." value="" style="margin-top:6px;padding:6px 9px"><datalist id="selPacList">${db.patients.map(p=>`<option value="${E(p.nome)}"></option>`).join('')}</datalist>`:'<small>Nenhum paciente</small>';
   $('#app').innerHTML=(ui.flash?`<div class="imp">${E(ui.flash)}</div>`:'')+(V[ui.aba]||V.pac)();ui.flash=null;
   if(ui.aba==='anam')scores();
   if(!isRemoteUpdate) save();
@@ -1079,7 +1127,7 @@ document.addEventListener('click',e=>{
   if(d.act){
     if(isRestricted()&&RESTRICTED_ACTS.includes(d.act)){ui.msg='Recurso financeiro não disponível neste perfil.';render();return}
     if(['selcons','opencons','pacsel','newcons'].includes(d.act))ui.draft=null;
-    if(d.act!=='clear' && d.act!=='pacdel')ui.arm=null;
+    if(d.act!=='clear' && d.act!=='pacdel' && d.act!=='recdel')ui.arm=null;
     if(ACT[d.act])ACT[d.act](d);
     const noSave=['setmes','selcons','opencons','pacsel','filtro','closedoc','copyrich','copytext','authreset','exportdoc','resumoauto','gdocs','opendocs'];
     if(noSave.includes(d.act)){isRemoteUpdate=true;render();isRemoteUpdate=false;}
@@ -1089,8 +1137,9 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   if(e.target.name==='pacote'){const w=$('#pacoteOutroWrap');if(w)w.style.display=e.target.value==='Outro'?'flex':'none'}
   if(e.target.id==='espSel'){const w=$('#espOutraWrap');if(w)w.style.display=e.target.value==='Outra'?'flex':'none'}
+  if(e.target.id==='pacSort'){ui.pacSort=e.target.value;$('#plist').innerHTML=listPac((ui.pacQ||'').toLowerCase());return}
   if(e.target.id==='marcaSel'){const w=$('#marcaOutraWrap');if(w)w.style.display=e.target.value==='Outra'?'flex':'none'}
-  if(e.target.id==='selPac'){ui.ativo=e.target.value;ui.cons=null;ui.doc=false;ui.draft=null;isRemoteUpdate=true;render();isRemoteUpdate=false;}
+  if(e.target.id==='selPacIn'){const nm=e.target.value.trim().toLowerCase();const pt=db.patients.find(p=>p.nome.trim().toLowerCase()===nm);if(pt){ui.ativo=pt.id;ui.cons=null;ui.doc=false;ui.draft=null;isRemoteUpdate=true;render();isRemoteUpdate=false;}}
 });
 document.addEventListener('input',e=>{
   if(e.target.name==='nasc'){const o=$('#idadeOut');if(o){const a=calcIdade(e.target.value);o.value=a===null?'':a+' anos'}}
