@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Re-sonhar · Sono e saúde</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7a4f22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Re-sonhar">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <!-- SDKs Firebase Compat (mesma base estável do ThaNaMed) -->
@@ -99,6 +105,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--pri);margin-bottom:12
 .auth-card form{display:grid;gap:12px;margin-top:14px}
 .auth-logo{text-align:center;margin-bottom:14px}.auth-logo img{display:block;margin:0 auto;max-width:100%}
 .err{color:var(--bad);font-size:12px;min-height:16px}
+.imp{background:var(--soft);color:var(--pri);border:1px solid var(--bd);border-left:4px solid var(--pri);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-weight:600}
 .link{background:none;border:0;color:var(--pri);cursor:pointer;font:inherit;font-size:12px;text-align:left;padding:0}
 body.locked .app{display:none}
 </style>
@@ -190,13 +197,34 @@ function seed(){
 
 let db=null;
 let isRemoteUpdate=false;
-const ui={aba:'pac',ativo:null,cons:null,mes:11,filtro:'todas',pacQ:'',arm:null,doc:false,msg:'',draft:null};
+const ui={aba:'pac',ativo:null,cons:null,mes:11,filtro:'todas',pacQ:'',arm:null,doc:false,msg:'',draft:null,flash:null};
 
 function setSyncStatus(state, text){
   const dot=$('#syncDot'), txt=$('#syncTxt');
   if(!dot||!txt)return;
   dot.className='sync-dot '+(state||'');
   txt.textContent=text;
+}
+
+const calcIdade=n=>{if(!n)return null;const b=parse(n),t=new Date();let a=t.getFullYear()-b.getFullYear();const m=t.getMonth()-b.getMonth();if(m<0||(m===0&&t.getDate()<b.getDate()))a--;return a>=0?a:null};
+const idadeOf=p=>{const a=p.nasc?calcIdade(p.nasc):null;return a!==null?a:(p.idade||null)};
+const pacoteOf=p=>p.pacote?(p.pacote==='Outro'?(p.pacoteOutro||'Outro'):p.pacote):(p.aparelho||'—');
+const PACOTES=['Mensal','Semestral','Anual','Externo','Outro'];
+const MARCAS=['Philips','ResMed','BMC','Outra'];
+const calcIMC=(peso,alt)=>{const p=+peso,h=+alt;if(!p||!h)return null;const m=h>3?h/100:h;return +(p/(m*m)).toFixed(1)};
+function registrarVenda(itemId,qtd,valor,data,pid){
+  const it=db.estoque.find(x=>x.id===itemId);
+  if(!it){ui.flash='Selecione um item do estoque.';return false}
+  if(!(qtd>0)){ui.flash='Informe uma quantidade válida.';return false}
+  if(qtd>it.total){ui.flash=`Estoque insuficiente: há ${it.total} unidade(s) de ${it.nome}.`;return false}
+  it.total-=qtd;
+  const dt=data||ymd(T),v=+valor||0;
+  db.vendas=Array.isArray(db.vendas)?db.vendas:[];
+  db.vendas.push({id:uid(),itemId,itemNome:it.nome,qtd,valor:v,data:dt,pid:pid||''});
+  db.receitas.push({id:uid(),pid:pid||'',data:dt,tipo:'venda',valor:v,desc:`${it.nome} × ${qtd}`,itemId});
+  markDirty('estoque','vendas','receitas');
+  ui.flash=`Venda registrada: ${qtd} × ${it.nome}. Estoque atualizado.`;
+  return true;
 }
 
 function normalizeDb(raw){
@@ -212,6 +240,7 @@ function normalizeDb(raw){
   d.locacoes = Array.isArray(d.locacoes) ? d.locacoes : (d.locacoes ? Object.values(d.locacoes) : []);
   d.estoque = Array.isArray(d.estoque) ? d.estoque : (d.estoque ? Object.values(d.estoque) : []);
   d.receitas = Array.isArray(d.receitas) ? d.receitas : (d.receitas ? Object.values(d.receitas) : []);
+  d.vendas = Array.isArray(d.vendas) ? d.vendas : (d.vendas ? Object.values(d.vendas) : []);
   d.notif = d.notif || {};
   return d;
 }
@@ -293,7 +322,7 @@ function notifs(){
   db.medicos.forEach(m=>{
     if(!m.relatorio){
       const pid=(db.patients.find(p=>p.medicoId===m.id)||{}).id;
-      out.push({k:`med-${m.id}`,tipo:'medico',pid,titulo:'Devolutiva pendente',txt:`${m.nome} (${m.esp}) aguarda relatório · ${m.motivo}`});
+      out.push({k:`med-${m.id}`,tipo:'medico',pid,titulo:'Devolutiva pendente',txt:`${m.nome} (${m.esp}) aguarda relatório`});
     }
   });
   db.estoque.forEach(it=>{
@@ -311,7 +340,7 @@ function notifs(){
 /* ---------- análise da anamnese ---------- */
 function gerarResumo(a,p){
   const L=[],sb=(a.sb||[]).filter(Boolean).length,ep=(a.ep||[]).reduce((s,v)=>s+v,0);
-  L.push(`Paciente: ${p.nome}${p.idade?', '+p.idade+' anos':''}. Queixa principal: ${a.qp||'não informada'}${a.dur?' (duração: '+a.dur+')':''}.`);
+  L.push(`Paciente: ${p.nome}${idadeOf(p)?', '+idadeOf(p)+' anos':''}. Queixa principal: ${a.qp||'não informada'}${a.dur?' (duração: '+a.dur+')':''}.`);
   if(a.hda)L.push(`História da doença atual: ${a.hda}`);
   if((a.sint||[]).length)L.push(`Sintomas noturnos e diurnos relatados: ${a.sint.join(', ').toLowerCase()}.`);
   if(a.habitos)L.push(`Hábitos e higiene do sono: ${a.habitos}.`);
@@ -320,7 +349,10 @@ function gerarResumo(a,p){
   if(a.ep&&a.ep.length)L.push(`Escala de Epworth: ${ep}/24 — ${ep<=10?'dentro do normal':ep<=12?'sonolência diurna leve':ep<=15?'sonolência diurna moderada':'sonolência diurna grave'}.`);
   L.push(`STOP-BANG: ${sb}/8 — ${sb<=2?'risco baixo':sb<=4?'risco intermediário':'risco alto para apneia obstrutiva do sono'}.`);
   if(a.iah)L.push(`IAH: ${a.iah}/h — ${a.iah<5?'normal':a.iah<15?'apneia leve':a.iah<30?'apneia moderada':'apneia grave'}.`);
-  if(a.spo2)L.push(`SpO₂ mínima: ${a.spo2}%${a.spo2<90?' (dessaturação relevante)':''}.`);
+  if(a.peso||a.altura||a.imc)L.push(`Peso ${a.peso||'—'} kg, altura ${a.altura||'—'} cm, IMC ${a.imc||'—'} kg/m².`);
+  if(a.ido)L.push(`IDO: ${a.ido}/h.`);
+  if(a.spo2b||a.spo2m||a.spo2)L.push(`SpO₂ basal ${a.spo2b||'—'}%, média ${a.spo2m||'—'}%, mínima ${a.spo2||'—'}%${a.spo2&&a.spo2<90?' (dessaturação relevante)':''}.`);
+  if(a.fcMax||a.fcMed||a.fcMin)L.push(`FC máxima ${a.fcMax||'—'} bpm, média ${a.fcMed||'—'} bpm, mínima ${a.fcMin||'—'} bpm.`);
   const fat=[];if(a.imc>=30)fat.push(`IMC ${a.imc} kg/m² (obesidade)`);if(a.circ>40)fat.push(`circunferência cervical ${a.circ} cm`);if(a.mall==='III'||a.mall==='IV')fat.push(`Mallampati ${a.mall}`);
   if(fat.length)L.push(`Fatores de risco anatômicos e metabólicos: ${fat.join('; ')}.`);
   const alto=(a.iah||0)>=15||sb>=5;
@@ -337,13 +369,13 @@ function docHTML(a,c,p,resumo){
   return `<h1>Re-sonhar · Sono e saúde</h1>
 <p style="margin:2px 0 14px;color:#7d6b53">Aline Silveira — Fisioterapeuta do Sono</p>
 <h2>Identificação</h2>
-<table>${row('Paciente',E(p.nome))}${row('Idade',p.idade?p.idade+' anos':'')}${row('Data da consulta',fmtD(c.data))}${row('Consulta',E(c.titulo))}${row('Médico indicador',E(meds))}</table>
+<table>${row('Paciente',E(p.nome))}${row('Idade',idadeOf(p)?idadeOf(p)+' anos':'')}${row('Data da consulta',fmtD(c.data))}${row('Consulta',E(c.titulo))}${row('Médico indicador',E(meds))}</table>
 <h2>Queixa e história da doença atual</h2>
 <table>${row('Queixa principal',E(a.qp))}${row('História da doença atual',E(a.hda))}${row('Duração',E(a.dur))}${row('Sintomas noturnos',E(list(a.sint)))}${row('Hábitos e higiene do sono',E(a.habitos))}</table>
 <h2>Antecedentes e histórico familiar</h2>
 <table>${row('Comorbidades',E(list(a.comorb)))}${row('Medicações em uso',E(a.meds))}${row('Cirurgias prévias',E(a.cir))}${row('Histórico familiar',E(a.fam))}</table>
 <h2>Exame físico, escalas e polissonografia</h2>
-<table>${row('IMC',a.imc?a.imc+' kg/m²':'')}${row('Circunferência cervical',a.circ?a.circ+' cm':'')}${row('Mallampati',E(a.mall))}${row('Epworth',ep+'/24')}${row('STOP-BANG',sb+'/8')}${row('IAH',a.iah?a.iah+'/h':'')}${row('SpO₂ mínima',a.spo2?a.spo2+'%':'')}</table>
+<table>${row('Peso / altura',a.peso?a.peso+' kg / '+(a.altura||'—')+' cm':'')}${row('IMC',a.imc?a.imc+' kg/m²':'')}${row('Circunferência cervical',a.circ?a.circ+' cm':'')}${row('Mallampati',E(a.mall))}${row('Epworth',ep+'/24')}${row('STOP-BANG',sb+'/8')}${row('IAH',a.iah?a.iah+'/h':'')}${row('IDO',a.ido?a.ido+'/h':'')}${row('SpO₂ basal / média / mínima',[a.spo2b,a.spo2m,a.spo2].map(v=>v?v+'%':'—').join(' / '))}${row('FC máxima / média / mínima',[a.fcMax,a.fcMed,a.fcMin].map(v=>v?v+' bpm':'—').join(' / '))}</table>
 <h2>Síntese analisada</h2>
 <p style="white-space:pre-wrap">${E(resumo)}</p>
 <div class="foot">Documento gerado na plataforma Re-sonhar · Sono e saúde. Revisão e assinatura profissional obrigatórias.</div>`;
@@ -353,7 +385,7 @@ function docText(a,c,p,resumo){
   return `RE-SONHAR · SONO E SAÚDE
 Aline Silveira — Fisioterapeuta do Sono
 
-Paciente: ${p.nome}${p.idade?' ('+p.idade+' anos)':''}
+Paciente: ${p.nome}${idadeOf(p)?' ('+idadeOf(p)+' anos)':''}
 Data: ${fmtD(c.data)} · ${c.titulo}
 
 QUEIXA E HDA
@@ -370,9 +402,12 @@ Cirurgias: ${a.cir||'—'}
 Histórico familiar: ${a.fam||'—'}
 
 EXAME E ESCALAS
-IMC: ${a.imc||'—'} · Circunferência cervical: ${a.circ||'—'} cm · Mallampati: ${a.mall||'—'}
+Peso: ${a.peso||'—'} kg · Altura: ${a.altura||'—'} cm · IMC: ${a.imc||'—'} kg/m²
+Circunferência cervical: ${a.circ||'—'} cm · Mallampati: ${a.mall||'—'}
 Epworth: ${ep}/24 · STOP-BANG: ${sb}/8
-IAH: ${a.iah||'—'}/h · SpO₂ mínima: ${a.spo2||'—'}%
+IAH: ${a.iah||'—'}/h · IDO: ${a.ido||'—'}/h
+SpO₂ basal/média/mínima: ${a.spo2b||'—'}% / ${a.spo2m||'—'}% / ${a.spo2||'—'}%
+FC máx/média/mín: ${a.fcMax||'—'} / ${a.fcMed||'—'} / ${a.fcMin||'—'} bpm
 
 SÍNTESE ANALISADA
 ${resumo}`;
@@ -387,7 +422,7 @@ V.pac=()=>{
   const medOpts='<option value="">—</option>'+db.medicos.map(m=>`<option value="${m.id}">${E(m.nome)}</option>`).join('');
   const detail=p?`
     <div class="card">
-      <div class="li" style="border:0;padding:0"><div><h3 style="font-size:20px;margin:0">${E(p.nome)}</h3><span class="m">${p.idade} anos · ${E(p.queixa)}</span></div><div style="display:flex;gap:8px;align-items:center"><span class="pill">${E(p.aparelho)}</span><button class="b s" type="button" data-act="pacdel" data-id="${p.id}" style="color:var(--bad)">${ui.arm==='pacdel-'+p.id?'Confirmar exclusão':'Excluir paciente'}</button></div></div>
+      <div class="li" style="border:0;padding:0"><div><h3 style="font-size:20px;margin:0">${E(p.nome)}</h3><span class="m">${idadeOf(p)??'—'} anos · ${E(p.queixa)}</span></div><div style="display:flex;gap:8px;align-items:center"><span class="pill">${E(pacoteOf(p))}</span><button class="b s" type="button" data-act="pacdel" data-id="${p.id}" style="color:var(--bad)">${ui.arm==='pacdel-'+p.id?'Confirmar exclusão':'Excluir paciente'}</button></div></div>
       <div class="g" style="margin-top:14px">
         <div class="cd" style="font-size:18px">${fmtD(p.proxRetorno)}<span>Próximo retorno</span></div>
         <div class="cd" style="font-size:16px">${E(medOf(p.medicoId).nome)}<span>Médico indicador</span></div>
@@ -406,10 +441,11 @@ V.pac=()=>{
       <details style="margin-top:14px"><summary>+ Novo paciente</summary>
         <form data-form="pac" class="frm">
           <label class="full">Nome<input name="nome" required></label>
-          <label>Idade<input type="number" name="idade" min="0"></label>
-          <label>Aparelho<select name="aparelho">${opts(['CPAP','APAP','BiPAP','Sem aparelho'],'CPAP')}</select></label>
+          <label>Data de nascimento<input type="date" name="nasc" id="nascIn"></label>
+          <label>Idade (automática)<input id="idadeOut" readonly placeholder="—" style="background:var(--lav)"></label>
+          <label>Pacote / Atendimento<select name="pacote" id="pacoteSel">${opts(PACOTES,'Mensal')}</select></label>
+          <label id="pacoteOutroWrap" style="display:none">Especifique o atendimento<input name="pacoteOutro" placeholder="Descreva o pacote"></label>
           <label class="full">Queixa principal<input name="queixa"></label>
-          <label>Próximo retorno<input type="date" name="ret" value="${P(30)}"></label>
           <label>Médico indicador<select name="med">${medOpts}</select></label>
           <div class="full"><button class="b">Cadastrar paciente</button></div>
         </form>
@@ -419,7 +455,7 @@ V.pac=()=>{
   </div>`;
 };
 function listPac(q){
-  return db.patients.filter(p=>p.nome.toLowerCase().includes(q)).map(p=>`<button class="pat ${p.id===ui.ativo?'on':''}" data-act="pacsel" data-id="${p.id}"><b>${E(p.nome)}</b> <span class="pill">${E(p.aparelho)}</span>
+  return db.patients.filter(p=>p.nome.toLowerCase().includes(q)).map(p=>`<button class="pat ${p.id===ui.ativo?'on':''}" data-act="pacsel" data-id="${p.id}"><b>${E(p.nome)}</b> <span class="pill">${E(pacoteOf(p))}</span>
     <div class="m">${E(p.queixa)} · retorno ${fmtD(p.proxRetorno)}</div></button>`).join('')||'<div class="empty">Nenhum paciente encontrado.</div>';
 }
 
@@ -462,11 +498,25 @@ V.anam=()=>{
       </div>
       <div class="sec">4 · Exame físico, escalas e polissonografia</div>
       <div class="frm">
-        <label>IMC<input type="number" step="0.1" name="imc" value="${a.imc||''}"></label>
+        <label>Peso (kg)<input type="number" step="0.1" name="peso" value="${a.peso||''}"></label>
+        <label>Altura (cm)<input type="number" step="0.1" name="altura" value="${a.altura||''}"></label>
+        <label>IMC (automático, kg/m²)<input id="imcOut" readonly value="${a.imc||''}" style="background:var(--lav)"></label>
         <label>Circunferência cervical (cm)<input type="number" step="0.1" name="circ" value="${a.circ||''}"></label>
         <label>Mallampati<select name="mall">${opts(['I','II','III','IV'],a.mall)}</select></label>
         <label>IAH (eventos/h)<input type="number" name="iah" value="${a.iah||''}"></label>
+        <label>IDO (eventos/h)<input type="number" step="0.1" name="ido" value="${a.ido||''}"></label>
+      </div>
+      <div class="m" style="margin:12px 0 6px">Saturação de oxigênio (%)</div>
+      <div class="frm">
+        <label>SpO₂ basal (%)<input type="number" name="spo2b" value="${a.spo2b||''}"></label>
+        <label>SpO₂ média (%)<input type="number" name="spo2m" value="${a.spo2m||''}"></label>
         <label>SpO₂ mínima (%)<input type="number" name="spo2" value="${a.spo2||''}"></label>
+      </div>
+      <div class="m" style="margin:12px 0 6px">Frequência cardíaca (bpm)</div>
+      <div class="frm">
+        <label>FC máxima (bpm)<input type="number" name="fcMax" value="${a.fcMax||''}"></label>
+        <label>FC média (bpm)<input type="number" name="fcMed" value="${a.fcMed||''}"></label>
+        <label>FC mínima (bpm)<input type="number" name="fcMin" value="${a.fcMin||''}"></label>
       </div>
       <div class="g" style="margin-top:14px">
         <div class="cd">Epworth<span id="epv">—</span><span id="epl"></span></div>
@@ -508,6 +558,7 @@ V.cond=()=>{
         <label>Umidificação<input name="umid" value="${E(k.umid)}"></label>
         <label>Máscara / interface<input name="interface" value="${E(k.interface)}" placeholder="Tipo, modelo, tamanho"></label>
         <label>Ajuste e vedação<input name="ajuste" value="${E(k.ajuste)}"></label>
+        <label>Próximo retorno<input type="date" name="proxRetorno" value="${E(p.proxRetorno||'')}"></label>
         <label class="chk full"><input type="checkbox" name="miofun" ${k.miofun?'checked':''}><span>Terapia miofuncional e exercícios respiratórios</span></label>
         <label class="full">Orientações de higiene do sono<textarea name="orient">${E(k.orient)}</textarea></label>
         <div class="full"><button class="b">Salvar conduta</button></div>
@@ -539,18 +590,15 @@ V.ind=()=>{
   const maxE=Math.max(1,...Object.values(esp));
   const espList=Object.entries(esp).sort((a,b)=>b[1]-a[1]).map(([e,n])=>prow(e,pc(n,maxE),n+' enc.')).join('')||'<div class="empty">Sem dados.</div>';
   const list=rows.map(m=>`<div class="li"><div style="flex:1;min-width:200px"><b>${E(m.nome)}</b> <span class="pill">${E(m.esp)}</span>
-    <div class="m">${E(m.clinica)} · ${E(m.contato)} · ${fmtD(m.data)}</div><div class="m">Motivo: ${E(m.motivo)} · ${m.enc} paciente(s)</div></div>
+    <div class="m">${m.enc} paciente(s) encaminhado(s)</div></div>
     ${m.relatorio?'<span class="pill ok">Devolutiva enviada</span>':'<span class="pill fin">Aguardando relatório</span>'}
     <button class="b s" data-act="medok" data-id="${m.id}">${m.relatorio?'Desfazer':'Marcar enviada'}</button></div>`).join('')||'<div class="empty">Nenhum médico cadastrado.</div>';
   return `${hd('Indicações Médicas','Quem encaminha, especialidades e devolutivas')}
   <div class="g2"><div class="card"><h3>Especialidades que mais encaminham</h3>${espList}</div><div class="card"><h3>Médicos indicadores</h3>${list}</div></div>
   <form data-form="ind" class="card"><h3>Cadastrar médico indicador</h3><div class="frm">
     <label>Nome<input name="nome" required></label>
-    <label>Especialidade<select name="esp">${opts(ESPS,'Pneumologia')}</select></label>
-    <label>Clínica<input name="cl"></label>
-    <label>Contato<input name="ct"></label>
-    <label>Data do encaminhamento<input type="date" name="data" value="${ymd(T)}"></label>
-    <label>Motivo<input name="mot"></label>
+    <label>Especialidade<select name="esp" id="espSel">${opts(ESPS,'Pneumologia')}</select></label>
+    <label id="espOutraWrap" style="display:none">Qual especialidade?<input name="espOutra" placeholder="Digite a especialidade"></label>
     <div class="full"><button class="b">Cadastrar médico</button></div>
   </div></form>`;
 };
@@ -559,7 +607,7 @@ V.loc=()=>{
   const cards=db.locacoes.map(l=>{
     const d=diff(l.proxCobranca),t=diff(l.troca);
     const st=d<0?'<span class="pill bad">Cobrança atrasada</span>':d<=5?`<span class="pill fin">Cobra em ${d} d</span>`:'<span class="pill ok">Em dia</span>';
-    return `<div class="card"><div class="li" style="border:0;padding:0"><div><b>${E(pac(l.pid).nome)}</b><div class="m">${E(l.equip)} · série ${E(l.serie)} · desde ${fmtD(l.inicio)}</div></div>${st}</div>
+    return `<div class="card"><div class="li" style="border:0;padding:0"><div><b>${E(pac(l.pid).nome)}</b><div class="m">${E(l.equip)}${l.marca?' · '+E(l.marca):''} · série/DN ${E(l.serie)} · desde ${fmtD(l.inicio)}</div></div>${st}</div>
       <div class="g" style="margin-top:12px">
         <div class="cd" style="font-size:18px">${brl(l.valor)}<span>Mensalidade</span></div>
         <div class="cd" style="font-size:16px">${fmtD(l.proxCobranca)}<span>Próxima cobrança</span></div>
@@ -569,15 +617,18 @@ V.loc=()=>{
   }).join('')||'<div class="card empty">Nenhuma locação registrada.</div>';
   const retornos=[...db.patients].sort((a,b)=>a.proxRetorno.localeCompare(b.proxRetorno)).map(p=>{
     const d=diff(p.proxRetorno);
-    return `<div class="li"><div><b>${E(p.nome)}</b> <span class="pill">${E(p.aparelho)}</span></div><div>${fmtD(p.proxRetorno)} <span class="pill ${d<=7?'ret':''}">${d<0?'atrasado':d===0?'hoje':'em '+d+' d'}</span></div></div>`;
+    return `<div class="li"><div><b>${E(p.nome)}</b> <span class="pill">${E(pacoteOf(p))}</span></div><div>${fmtD(p.proxRetorno)} <span class="pill ${d<=7?'ret':''}">${d<0?'atrasado':d===0?'hoje':'em '+d+' d'}</span></div></div>`;
   }).join('')||'<div class="empty">Sem retornos agendados.</div>';
   const popts=db.patients.map(p=>`<option value="${p.id}">${E(p.nome)}</option>`).join('');
   return `${hd('Locações & Retornos','Aparelhos alugados, cobranças, manutenções e agenda')}
   <div class="g2"><div>${cards}</div><div class="card"><h3>Agenda de retornos</h3>${retornos}</div></div>
   <form data-form="loc" class="card"><h3>Nova locação</h3><div class="frm">
-    <label>Paciente<select name="pid">${popts}</select></label>
+    <label>Paciente (digite as iniciais e escolha na lista)<input name="pacNome" list="pacList" autocomplete="off" placeholder="Ex.: Vi..." required></label>
+    <datalist id="pacList">${db.patients.map(p=>`<option value="${E(p.nome)}"></option>`).join('')}</datalist>
     <label>Equipamento<input name="equip" placeholder="Ex.: CPAP automático"></label>
-    <label>Nº de série<input name="serie"></label>
+    <label>Marca<select name="marca" id="marcaSel">${opts(MARCAS,'Philips')}</select></label>
+    <label id="marcaOutraWrap" style="display:none">Outra marca<input name="marcaOutra" placeholder="Digite a marca"></label>
+    <label>Nº de série / DN<input name="serie" placeholder="Ex.: 12345678901 / 123"></label>
     <label>Início<input type="date" name="ini" value="${ymd(T)}"></label>
     <label>Valor mensal (R$)<input type="number" step="0.01" name="valor"></label>
     <label>Próxima cobrança<input type="date" name="cob" value="${P(30)}"></label>
@@ -587,6 +638,18 @@ V.loc=()=>{
   </div></form>`;
 };
 
+function vendasMesHTML(){
+  const d=new Date(T.getFullYear(),T.getMonth()-(11-ui.mes),1);
+  const mk=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+  const lab=d.toLocaleString('pt-BR',{month:'long',year:'numeric'});
+  const agg={};(db.vendas||[]).filter(v=>(v.data||'').startsWith(mk)).forEach(v=>{const k=v.itemNome||'—';agg[k]=agg[k]||{qtd:0,valor:0};agg[k].qtd+=v.qtd||0;agg[k].valor+=v.valor||0});
+  const rest=isRestricted();
+  const rows=Object.entries(agg).sort((a,b)=>b[1].qtd-a[1].qtd).map(([k,v])=>`<tr><td>${E(k)}</td><td>${v.qtd}</td>${rest?'':`<td>${brl(v.valor)}</td>`}</tr>`).join('');
+  return `<div class="card sc"><h3>Vendas de ${E(lab)} por item</h3><table>
+    <tr><th>Item</th><th>Unidades vendidas</th>${rest?'':'<th>Valor total</th>'}</tr>
+    ${rows||`<tr><td colspan="${rest?2:3}" class="empty">Nenhuma venda registrada neste mês.</td></tr>`}
+  </table></div>`;
+}
 V.est=()=>{
   const it=db.estoque;
   const tTot=it.reduce((s,i)=>s+i.total,0),tUso=it.reduce((s,i)=>s+emUso(i),0),tDisp=it.reduce((s,i)=>s+Math.max(0,disp(i)),0),abaixo=it.filter(i=>disp(i)<=i.min).length;
@@ -614,12 +677,22 @@ V.est=()=>{
   <form data-form="est" class="card"><h3>Cadastrar item</h3><div class="frm">
     <label>Nome<input name="nome" required placeholder="Ex.: Máscara oronasal M"></label>
     <label>Categoria<select name="cat"><option>Equipamento</option><option>Insumo</option></select></label>
-    <label>Conta locações com o termo<input name="vinc" placeholder="Ex.: CPAP (opcional)"></label>
+    <label>Conta locações com o termo<input name="vinc" placeholder="Ex.: CPAP (opcional)"><small class="m">Desconta do disponível as locações ativas cujo equipamento contém esta palavra. Ex.: "CPAP" conta "CPAP automático" e "CPAP".</small></label>
     <label>Estoque total<input type="number" name="total" min="0" value="0"></label>
-    <label>Estoque mínimo (alerta)<input type="number" name="min" min="0" value="0"></label>
+    <label>Estoque mínimo (alerta)<input type="number" name="min" min="0" value="0"><small class="m">Quando o disponível chegar a este número ou abaixo, aparece alerta de reposição.</small></label>
     <label>Valor unitário (R$)<input type="number" step="0.01" name="valor"></label>
     <div class="full"><button class="b">Adicionar ao estoque</button></div>
-  </div></form>`;
+  </div></form>
+  <form data-form="venda" class="card"><h3>Registrar venda / saída do estoque</h3><div class="frm">
+    <label>Item<select name="itemId"><option value="">Selecione…</option>${it.map(i=>`<option value="${i.id}">${E(i.nome)} (disponível: ${disp(i)})</option>`).join('')}</select></label>
+    <label>Quantidade<input type="number" name="qtd" min="1" value="1"></label>
+    <label>Valor total (R$)<input type="number" step="0.01" name="valor"></label>
+    <label>Data<input type="date" name="data" value="${ymd(T)}"></label>
+    <label>Paciente (opcional)<input name="pacNome" list="pacListEst" autocomplete="off" placeholder="Digite para buscar"></label>
+    <datalist id="pacListEst">${db.patients.map(p=>`<option value="${E(p.nome)}"></option>`).join('')}</datalist>
+    <div class="full"><button class="b">Registrar venda e dar baixa</button></div>
+  </div></form>
+  ${vendasMesHTML()}`;
 };
 
 V.notif=()=>{
@@ -687,6 +760,8 @@ V.visao=()=>{
       <label>Valor (R$)<input type="number" step="0.01" name="valor" required></label>
       <label>Data<input type="date" name="data" value="${ymd(T)}"></label>
       <label class="full">Descrição<input name="desc" placeholder="Ex.: Máscara nasal tamanho M"></label>
+      <label>Item do estoque (se for venda)<select name="itemId"><option value="">— nenhum —</option>${db.estoque.map(i=>`<option value="${i.id}">${E(i.nome)}</option>`).join('')}</select></label>
+      <label>Quantidade (venda com item)<input type="number" name="qtd" min="1" value="1"></label>
       <div class="full"><button class="b">Lançar receita</button></div>
     </div></form>
   </div>`;
@@ -695,6 +770,7 @@ V.visao=()=>{
 /* ---------- escalas ao vivo ---------- */
 function scores(){
   const f=document.querySelector('form[data-scores]');if(!f)return;
+  const io=$('#imcOut');if(io){const im=calcIMC(f.querySelector('[name=peso]').value,f.querySelector('[name=altura]').value);io.value=im??'';}
   const ep=[...f.querySelectorAll('select[name=ep]')].reduce((s,e)=>s+ +e.value,0);
   const sb=[...f.querySelectorAll('input[name^=sb]')].filter(i=>i.checked).length;
   const raw=f.querySelector('[name=iah]').value,iah=+raw||0;
@@ -708,7 +784,7 @@ function scores(){
 /* ---------- leitura da anamnese do formulário ---------- */
 function readAnam(fd,p){
   const sbArr=[0,1,2,3,4,5,6,7].map(i=>fd.has('sb'+i));
-  const a={hda:fd.get('hda'),qp:fd.get('qp'),dur:fd.get('dur'),habitos:fd.get('habitos'),sint:fd.getAll('sint'),comorb:fd.getAll('com'),meds:fd.get('meds'),cir:fd.get('cir'),fam:fd.get('fam'),imc:+fd.get('imc')||0,circ:+fd.get('circ')||0,mall:fd.get('mall'),ep:fd.getAll('ep').map(Number),sb:sbArr,iah:+fd.get('iah')||0,spo2:+fd.get('spo2')||0};
+  const a={peso:+fd.get('peso')||0,altura:+fd.get('altura')||0,imc:calcIMC(fd.get('peso'),fd.get('altura'))||0,ido:+fd.get('ido')||0,spo2b:+fd.get('spo2b')||0,spo2m:+fd.get('spo2m')||0,fcMax:+fd.get('fcMax')||0,fcMed:+fd.get('fcMed')||0,fcMin:+fd.get('fcMin')||0,hda:fd.get('hda'),qp:fd.get('qp'),dur:fd.get('dur'),habitos:fd.get('habitos'),sint:fd.getAll('sint'),comorb:fd.getAll('com'),meds:fd.get('meds'),cir:fd.get('cir'),fam:fd.get('fam'),circ:+fd.get('circ')||0,mall:fd.get('mall'),ep:fd.getAll('ep').map(Number),sb:sbArr,iah:+fd.get('iah')||0,spo2:+fd.get('spo2')||0};
   a.resumo=fd.get('resumo')||gerarResumo(a,p);
   return a;
 }
@@ -716,13 +792,24 @@ function readAnam(fd,p){
 /* ---------- formulários ---------- */
 const FORMS={
   pac(fd){
+    const pacote=fd.get('pacote')||'Mensal',pacoteOutro=(fd.get('pacoteOutro')||'').trim();
+    if(pacote==='Outro'&&!pacoteOutro){ui.flash='Especifique o pacote / atendimento.';return}
     const id='p'+uid();
-    db.patients.push({id,nome:fd.get('nome'),idade:+fd.get('idade')||0,queixa:fd.get('queixa')||'',aparelho:fd.get('aparelho'),proxRetorno:fd.get('ret')||P(30),medicoId:fd.get('med')||''});
+    db.patients.push({id,nome:fd.get('nome'),nasc:fd.get('nasc')||'',idade:null,queixa:fd.get('queixa')||'',pacote,pacoteOutro:pacote==='Outro'?pacoteOutro:'',aparelho:'',proxRetorno:P(30),medicoId:fd.get('med')||''});
     db.consultas.push({id:uid(),pid:id,num:1,titulo:'Avaliação Inicial',data:ymd(T),anamnese:{},conduta:{},evol:[]});
     ui.ativo=id;ui.cons=null;ui.aba='pac';
     markDirty('patients','consultas');
   },
-  rec(fd){if(isRestricted())return;if(fd.get('pid')){db.receitas.push({id:uid(),pid:fd.get('pid'),data:fd.get('data')||ymd(T),tipo:fd.get('tipo'),valor:+fd.get('valor')||0,desc:fd.get('desc')||''});markDirty('receitas');}},
+  rec(fd){
+    if(isRestricted())return;
+    if(fd.get('tipo')==='venda'&&fd.get('itemId')){registrarVenda(fd.get('itemId'),+fd.get('qtd')||0,fd.get('valor'),fd.get('data'),fd.get('pid')||'');return}
+    if(fd.get('pid')){db.receitas.push({id:uid(),pid:fd.get('pid'),data:fd.get('data')||ymd(T),tipo:fd.get('tipo'),valor:+fd.get('valor')||0,desc:fd.get('desc')||''});markDirty('receitas');}
+  },
+  venda(fd){
+    const nome=(fd.get('pacNome')||'').trim().toLowerCase();let pid='';
+    if(nome){const pt=db.patients.find(p=>p.nome.trim().toLowerCase()===nome);if(!pt){ui.flash='Paciente não encontrado. Escolha da lista ou deixe em branco.';return}pid=pt.id}
+    registrarVenda(fd.get('itemId'),+fd.get('qtd')||0,fd.get('valor'),fd.get('data'),pid);
+  },
   anam(fd){
     const c=cur();if(!c)return;
     c.titulo=fd.get('titulo')||c.titulo;c.data=fd.get('data')||c.data;
@@ -731,6 +818,8 @@ const FORMS={
   },
   cond(fd){
     const c=cur();if(!c)return;
+    const pt=db.patients.find(x=>x.id===ui.ativo),pr=fd.get('proxRetorno');
+    if(pt&&pr){pt.proxRetorno=pr;markDirty('patients');}
     c.conduta={diag:fd.get('diag'),aparelho:fd.get('aparelho'),pressao:fd.get('pressao'),umid:fd.get('umid'),interface:fd.get('interface'),ajuste:fd.get('ajuste'),miofun:fd.has('miofun'),orient:fd.get('orient')};
     markDirty('consultas');
   },
@@ -740,11 +829,18 @@ const FORMS={
     c.evol.push({data:fd.get('data')||ymd(T),horas:+fd.get('horas')||0,vazamento:fd.get('vaz'),nota:fd.get('nota')||''});
     markDirty('consultas');
   },
-  ind(fd){db.medicos.push({id:uid(),nome:fd.get('nome'),esp:fd.get('esp'),clinica:fd.get('cl')||'',contato:fd.get('ct')||'',data:fd.get('data')||ymd(T),motivo:fd.get('mot')||'',relatorio:false});markDirty('medicos');},
+  ind(fd){
+    const esp=fd.get('esp')==='Outra'?(fd.get('espOutra')||'').trim():fd.get('esp');
+    if(!esp){ui.flash='Informe a especialidade do médico.';return}
+    db.medicos.push({id:uid(),nome:fd.get('nome'),esp,relatorio:false});markDirty('medicos');
+  },
   loc(fd){
     if(isRestricted())return;
-    if(!fd.get('pid'))return;
-    db.locacoes.push({id:uid(),pid:fd.get('pid'),equip:fd.get('equip')||'CPAP',serie:fd.get('serie')||'—',inicio:fd.get('ini')||ymd(T),valor:+fd.get('valor')||0,proxCobranca:fd.get('cob')||P(30),troca:fd.get('troca')||P(90),trocaItem:fd.get('item')||'Manutenção'});
+    const nome=(fd.get('pacNome')||'').trim().toLowerCase();
+    const pt=db.patients.find(p=>p.nome.trim().toLowerCase()===nome);
+    if(!pt){ui.flash='Selecione um paciente cadastrado na lista de sugestões.';return}
+    const marca=fd.get('marca')==='Outra'?(fd.get('marcaOutra')||'').trim():(fd.get('marca')||'');
+    db.locacoes.push({id:uid(),pid:pt.id,equip:fd.get('equip')||'CPAP',marca,serie:fd.get('serie')||'—',inicio:fd.get('ini')||ymd(T),valor:+fd.get('valor')||0,proxCobranca:fd.get('cob')||P(30),troca:fd.get('troca')||P(90),trocaItem:fd.get('item')||'Manutenção'});
     markDirty('locacoes');
   },
   est(fd){
@@ -966,7 +1062,7 @@ function render(){
   const nN=notifs().length;
   $('#nav').innerHTML=Object.entries(gp).map(([g,items])=>`<small>${g}</small>`+items.map(([id,icn,lb])=>`<button class="${ui.aba===id?'on':''}" data-a="${id}"><span class="ic">${ic(icn)}</span>${lb}${id==='notif'&&nN?` <span class="pill" style="margin-left:auto">${nN}</span>`:''}</button>`).join('')).join('');
   $('#who').innerHTML=db.patients.length?`<b>${E(pac(ui.ativo).nome)}</b><small>Paciente ativo</small><select id="selPac" style="margin-top:6px;padding:6px">${db.patients.map(p=>`<option value="${p.id}" ${p.id===ui.ativo?'selected':''}>${E(p.nome)}</option>`).join('')}</select>`:'<small>Nenhum paciente</small>';
-  $('#app').innerHTML=(V[ui.aba]||V.pac)();
+  $('#app').innerHTML=(ui.flash?`<div class="imp">${E(ui.flash)}</div>`:'')+(V[ui.aba]||V.pac)();ui.flash=null;
   if(ui.aba==='anam')scores();
   if(!isRemoteUpdate) save();
 }
@@ -991,9 +1087,13 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{
+  if(e.target.name==='pacote'){const w=$('#pacoteOutroWrap');if(w)w.style.display=e.target.value==='Outro'?'flex':'none'}
+  if(e.target.id==='espSel'){const w=$('#espOutraWrap');if(w)w.style.display=e.target.value==='Outra'?'flex':'none'}
+  if(e.target.id==='marcaSel'){const w=$('#marcaOutraWrap');if(w)w.style.display=e.target.value==='Outra'?'flex':'none'}
   if(e.target.id==='selPac'){ui.ativo=e.target.value;ui.cons=null;ui.doc=false;ui.draft=null;isRemoteUpdate=true;render();isRemoteUpdate=false;}
 });
 document.addEventListener('input',e=>{
+  if(e.target.name==='nasc'){const o=$('#idadeOut');if(o){const a=calcIdade(e.target.value);o.value=a===null?'':a+' anos'}}
   if(e.target.id==='q'){ui.pacQ=e.target.value;$('#plist').innerHTML=listPac(ui.pacQ.toLowerCase());return}
   if(e.target.closest&&e.target.closest('form[data-scores]'))scores();
 });
@@ -1013,6 +1113,13 @@ document.addEventListener('mousemove',e=>{
   if(t){tip.style.display='block';tip.innerHTML=t.getAttribute('data-tip');tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px'}
   else tip.style.display='none';
 });
+</script>
+<script>
+/* Registra o service worker (instalação como aplicativo e uso offline da interface).
+   Dados clínicos continuam sendo lidos e gravados somente pelo Firebase. */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(err=>console.warn('Service worker não registrado:',err))});
+}
 </script>
 </body>
 </html>
