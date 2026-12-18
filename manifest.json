@@ -1,0 +1,25 @@
+{
+  "name": "Re-sonhar",
+  "short_name": "Re-sonhar",
+  "description": "Painel de acompanhamento e agendamento Re-sonhar",
+  "lang": "pt-BR",
+  "start_url": "/Re-sonhar1/",
+  "scope": "/Re-sonhar1/",
+  "display": "standalone",
+  "background_color": "#e2dff3",
+  "theme_color": "#5b3cd6",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
