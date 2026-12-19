@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Re-sonhar">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <!-- SDKs Firebase Compat (mesma base estável do ThaNaMed) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -98,7 +98,18 @@ details summary{cursor:pointer;font-weight:700;color:var(--pri);margin-bottom:12
  h2{font-size:24px}
  .prow{grid-template-columns:90px 1fr 70px}
 }
-:root .lg-d{display:none}:root[data-theme=dark] .lg-l{display:none}:root[data-theme=dark] .lg-d{display:block}
+:root .lg-d{display:none}
+:root[data-theme=dark] .logo-box img.lg-l,
+:root[data-theme=dark] .auth-logo img.lg-l{
+  display:block;
+  filter:invert(0.91) hue-rotate(180deg) saturate(1.18) brightness(0.98) contrast(1.06);
+  mix-blend-mode:lighten;
+}
+.sig-logo{display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 0 4px;user-select:none}
+.sig-name{font-family:'Cormorant Garamond',Georgia,serif;font-size:25px;font-weight:500;line-height:1.05;letter-spacing:.01em;color:var(--ac)}
+:root[data-theme=dark] .sig-name{color:var(--gold)}
+.sig-role{font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-size:8.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
+:root[data-theme=dark] .sig-role{color:#e7dcc6}
 .auth{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;padding:20px}
 .auth[hidden]{display:none}
 .auth-card{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:28px;width:100%;max-width:380px;box-shadow:0 2px 8px rgba(70,45,10,.08)}
@@ -134,7 +145,7 @@ body.locked .app{display:none}
   <div class="sync-badge"><span class="sync-dot wait" id="syncDot"></span><span id="syncTxt">Sincronizando...</span></div>
   <button class="th" data-a="logout">Sair <small id="uemail" style="color:var(--mut);margin-left:4px"></small></button>
   <button class="th" data-a="theme"><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/></svg>Claro / escuro</button>
-  <div class="assin"><img class="lg-l" src="data:image/png;base64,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" alt="Aline Silveira — Fisioterapeuta do Sono" width="188"><img class="lg-d" src="data:image/png;base64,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" alt="" width="188"></div>
+  <div class="assin"><div class="sig-logo" aria-label="Aline Silveira — Fisioterapeuta do Sono"><span class="sig-name">Aline Silveira</span><span class="sig-role">Fisioterapeuta do Sono</span></div></div>
 </aside>
 <main id="app"></main>
 </div>
@@ -157,7 +168,7 @@ const firebaseConfig = {
 const ADMIN_UIDS = ['g1xh5aDk7VMpqT20OqIZ4IuMxnn1', 'n4FWa8w7pINjjoSaGMExjailR1I2'];
 const RESTRICTED_UIDS = ['iHM9x7HLrAOsbDC50MpiSZbFcRc2'];
 const ALLOWED_UIDS = [...ADMIN_UIDS, ...RESTRICTED_UIDS];
-const RESTRICTED_ABAS = ['visao','loc'];
+const RESTRICTED_ABAS = ['visao','loc','ret'];
 const RESTRICTED_ACTS = ['cobrar','manut'];
 const RESTRICTED_FORMS = ['rec','loc'];
 const isRestricted = () => Boolean(USER_UID) && RESTRICTED_UIDS.includes(USER_UID);
@@ -189,7 +200,7 @@ const COM=['Hipertensão','Diabetes','Arritmias','Obesidade','Rinite / obstruç�
 const ESPS=['Pneumologia','Otorrinolaringologia','Neurologia','Cardiologia','Psiquiatria','Clínica geral','Outra'];
 const IP={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0112 0M16 4a3.5 3.5 0 010 7M18 20a6 6 0 00-3-5"/>',anam:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',cond:'<path d="M4 20l4-1 11-11-3-3L5 16z"/>',ind:'<path d="M4 4h16v12H8l-4 4z"/>',loc:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',est:'<path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/>',bell:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24">${IP[k]}</svg>`;
-const NAV=[['pac','users','Pacientes','Clínica'],['anam','anam','Anamnese','Clínica'],['cond','cond','Conduta','Clínica'],['ind','ind','Indicações Médicas','Gestão'],['loc','loc','Locações & Retornos','Gestão'],['est','est','Estoque','Gestão'],['notif','bell','Notificações','Gestão'],['visao','home','Visão Geral','Painel']];
+const NAV=[['pac','users','Pacientes','Clínica'],['anam','anam','Anamnese','Clínica'],['cond','cond','Conduta','Clínica'],['ind','ind','Indicações Médicas','Gestão'],['loc','loc','Locações','Gestão'],['ret','loc','Retornos','Gestão'],['est','est','Estoque','Gestão'],['notif','bell','Notificações','Gestão'],['visao','home','Visão Geral','Painel']];
 
 function seed(){
   return {patients:[],medicos:[],consultas:[],locacoes:[],estoque:[],receitas:[],notif:{}};
@@ -209,7 +220,29 @@ function setSyncStatus(state, text){
 const calcIdade=n=>{if(!n)return null;const b=parse(n),t=new Date();let a=t.getFullYear()-b.getFullYear();const m=t.getMonth()-b.getMonth();if(m<0||(m===0&&t.getDate()<b.getDate()))a--;return a>=0?a:null};
 const idadeOf=p=>{const a=p.nasc?calcIdade(p.nasc):null;return a!==null?a:(p.idade||null)};
 const pacoteOf=p=>p.pacote?(p.pacote==='Outro'?(p.pacoteOutro||'Outro'):p.pacote):(p.aparelho||'—');
-const PACOTES=['Mensal','Semestral','Anual','Externo','Outro'];
+const PACOTES=['Quinzenal','Mensal','Semestral','Anual','Externo','Outro'];
+function diasPlano(plano, custom){
+  const s=((plano==='Outro'?custom:plano)||'').toLowerCase().trim();
+  if(!s)return 30;
+  if(s.includes('quinzen')||s.includes('15'))return 15;
+  if(s.includes('mensal')||s.includes('30'))return 30;
+  if(s.includes('bimestr'))return 60;
+  if(s.includes('trimestr'))return 90;
+  if(s.includes('semestr')||s.includes('6 mes'))return 180;
+  if(s.includes('anual')||s.includes('12 mes'))return 365;
+  if(s.includes('trienal')||s.includes('3 ano'))return 1095;
+  const m=s.match(/(\d+)\s*(dia|sem|mes|mês|ano)/);
+  if(m){const n=+m[1],u=m[2];if(u.startsWith('dia'))return n;if(u.startsWith('sem'))return n*7;if(u.startsWith('m'))return n*30;if(u.startsWith('ano'))return n*365;}
+  return 30;
+}
+function retornoPorPlano(plano, custom, baseYmd){
+  const base=baseYmd?parse(baseYmd):T;
+  return ymd(addD(base,diasPlano(plano,custom)));
+}
+const PAC_DRAFT_KEY='resonhar_pac_draft_v1';
+function loadPacDraft(){try{return JSON.parse(sessionStorage.getItem(PAC_DRAFT_KEY)||'null')}catch(e){return null}}
+function savePacDraft(obj){try{sessionStorage.setItem(PAC_DRAFT_KEY,JSON.stringify(obj))}catch(e){}}
+function clearPacDraft(){try{sessionStorage.removeItem(PAC_DRAFT_KEY)}catch(e){}}
 const MARCAS=['Philips','ResMed','BMC','Outra'];
 const calcIMC=(peso,alt)=>{const p=+peso,h=+alt;if(!p||!h)return null;const m=h>3?h/100:h;return +(p/(m*m)).toFixed(1)};
 function registrarVenda(itemId,qtd,valor,data,pid){
@@ -238,6 +271,7 @@ function normalizeDb(raw){
     c.evol = Array.isArray(c.evol) ? c.evol : (c.evol ? Object.values(c.evol) : []);
   });
   d.locacoes = Array.isArray(d.locacoes) ? d.locacoes : (d.locacoes ? Object.values(d.locacoes) : []);
+  d.locacoes.forEach(l=>{if(typeof l.precisaManut==='undefined')l.precisaManut=Boolean(l.trocaItem||l.troca)});
   d.estoque = Array.isArray(d.estoque) ? d.estoque : (d.estoque ? Object.values(d.estoque) : []);
   d.receitas = Array.isArray(d.receitas) ? d.receitas : (d.receitas ? Object.values(d.receitas) : []);
   d.vendas = Array.isArray(d.vendas) ? d.vendas : (d.vendas ? Object.values(d.vendas) : []);
@@ -311,13 +345,15 @@ function notifs(){
   let out=[];
   db.patients.forEach(p=>{
     const d=diff(p.proxRetorno);
-    if(d<=7)out.push({k:`ret-${p.id}-${p.proxRetorno}`,tipo:'retorno',pid:p.id,titulo:d<0?`Retorno atrasado (${-d} d)`:d===0?'Retorno hoje':`Retorno em ${d} d`,txt:`${p.nome} · ${p.aparelho} · ${p.queixa}`});
+    if(d<=7)out.push({k:`ret-${p.id}-${p.proxRetorno}`,tipo:'retorno',pid:p.id,titulo:d<0?`Retorno atrasado (${-d} d)`:d===0?'Retorno hoje':`Retorno em ${d} d`,txt:`${p.nome} · ${pacoteOf(p)} · ${p.queixa}`});
   });
   db.locacoes.forEach(l=>{
     const d=diff(l.proxCobranca);
     if(d<=5)out.push({k:`cob-${l.id}-${l.proxCobranca}`,tipo:'financeiro',pid:l.pid,titulo:d<0?'Cobrança em atraso':'Cobrança de locação',txt:`${pac(l.pid).nome} · ${l.equip} · ${brl(l.valor)}`});
-    const t=diff(l.troca);
-    if(t<=14)out.push({k:`man-${l.id}-${l.troca}`,tipo:'financeiro',pid:l.pid,titulo:`Manutenção: ${l.trocaItem}`,txt:`${pac(l.pid).nome} · ${l.equip} · ${t<0?'vencida':'em '+t+' d'}`});
+    if(l.precisaManut && l.troca){
+      const t=diff(l.troca);
+      if(t<=14)out.push({k:`man-${l.id}-${l.troca}`,tipo:'financeiro',pid:l.pid,titulo:`Manutenção: ${l.trocaItem||'Manutenção'}`,txt:`${pac(l.pid).nome} · ${l.equip} · ${t<0?'vencida':'em '+t+' d'}`});
+    }
   });
 
   db.estoque.forEach(it=>{
@@ -441,16 +477,28 @@ V.pac=()=>{
         </select>
       </div>
       <div id="plist">${listPac(q)}</div>
-      <details style="margin-top:14px"><summary>+ Novo paciente</summary>
-        <form data-form="pac" class="frm">
-          <label class="full">Nome<input name="nome" required></label>
-          <label>Data de nascimento<input type="date" name="nasc" id="nascIn"></label>
-          <label>Idade (automática)<input id="idadeOut" readonly placeholder="—" style="background:var(--lav)"></label>
-          <label>Pacote / Atendimento<select name="pacote" id="pacoteSel">${opts(PACOTES,'Mensal')}</select></label>
-          <label id="pacoteOutroWrap" style="display:none">Especifique o atendimento<input name="pacoteOutro" placeholder="Descreva o pacote"></label>
-          <label class="full">Queixa principal<input name="queixa"></label>
-          <label>Médico indicador<select name="med">${medOpts}</select></label>
+      <details id="pacDetails" style="margin-top:14px" ${loadPacDraft()?'open':''}><summary>+ Novo paciente</summary>
+        <form data-form="pac" class="frm" id="pacForm">
+          ${(()=>{const dr=loadPacDraft()||{};return `
+          <label class="full">Nome<input name="nome" value="${E(dr.nome||'')}" required></label>
+          <label>Data de nascimento<input type="date" name="nasc" id="nascIn" value="${E(dr.nasc||'')}"></label>
+          <label>Idade (automática)<input id="idadeOut" readonly value="${dr.nasc&&calcIdade(dr.nasc)!==null?calcIdade(dr.nasc)+' anos':''}" placeholder="—" style="background:var(--lav)"></label>
+          <label>Pacote / Atendimento<select name="pacote" id="pacoteSel">${opts(PACOTES,dr.pacote||'Mensal')}</select></label>
+          <label id="pacoteOutroWrap" style="display:${dr.pacote==='Outro'?'flex':'none'}">Especifique o atendimento / periodicidade<input name="pacoteOutro" value="${E(dr.pacoteOutro||'')}" placeholder="Ex.: Quinzenal, Trienal..."></label>
+          <label class="full">Queixa principal<input name="queixa" value="${E(dr.queixa||'')}"></label>
+          <label>Médico indicador (digite para buscar)<input name="medNome" list="medListPac" autocomplete="off" value="${E(dr.medNome||'')}" placeholder="Ex.: Dr. ..."></label>
+          <datalist id="medListPac">${db.medicos.map(m=>`<option value="${E(m.nome)}"></option>`).join('')}</datalist>
+          <div class="full"><button class="b s" type="button" data-act="toggleMedInline">+ Novo médico indicador aqui</button></div>
+          <div id="medInlineBox" class="full" style="display:none;background:var(--lav);padding:12px;border-radius:14px">
+            <div class="frm">
+              <label>Nome do médico<input id="medInlineNome" placeholder="Ex.: Dra. Ana"></label>
+              <label>Especialidade<select id="medInlineEsp">${opts(ESPS,'Pneumologia')}</select></label>
+              <label id="medInlineEspOutraWrap" style="display:none">Outra especialidade<input id="medInlineEspOutra" placeholder="Digite"></label>
+              <div><button class="b" type="button" data-act="addMedInline">Salvar médico e selecionar</button></div>
+            </div>
+          </div>
           <div class="full"><button class="b">Cadastrar paciente</button></div>
+          `})()}
         </form>
       </details>
     </div>
@@ -608,10 +656,22 @@ V.ind=()=>{
   const esp={};rows.forEach(r=>esp[r.esp]=(esp[r.esp]||0)+r.enc);
   const maxE=Math.max(1,...Object.values(esp));
   const espList=Object.entries(esp).sort((a,b)=>b[1]-a[1]).map(([e,n])=>prow(e,pc(n,maxE),n+' enc.')).join('')||'<div class="empty">Sem dados.</div>';
+  const editing=ui.editMed?db.medicos.find(m=>m.id===ui.editMed):null;
   const list=rows.map(m=>`<div class="li"><div style="flex:1;min-width:200px"><b>${E(m.nome)}</b> <span class="pill">${E(m.esp)}</span>
-    <div class="m">${m.enc} paciente(s) encaminhado(s)</div></div></div>`).join('')||'<div class="empty">Nenhum médico cadastrado.</div>';
+    <div class="m">${m.enc} paciente(s) encaminhado(s)</div></div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="b s" type="button" data-act="mededit" data-id="${m.id}">Editar</button>
+      <button class="b s" type="button" data-act="meddel" data-id="${m.id}" style="color:var(--bad)">${ui.arm==='meddel-'+m.id?'Confirmar?':'Excluir'}</button>
+    </div></div>`).join('')||'<div class="empty">Nenhum médico cadastrado.</div>';
+  const editCard=editing?`<form data-form="indedit" class="card"><h3>Editar médico indicador</h3><input type="hidden" name="id" value="${editing.id}"><div class="frm">
+    <label>Nome<input name="nome" value="${E(editing.nome)}" required></label>
+    <label>Especialidade<select name="esp" id="espEditSel">${opts(ESPS,ESPS.includes(editing.esp)?editing.esp:'Outra')}</select></label>
+    <label id="espEditOutraWrap" style="display:${ESPS.includes(editing.esp)?'none':'flex'}">Qual especialidade?<input name="espOutra" value="${ESPS.includes(editing.esp)?'':E(editing.esp)}" placeholder="Digite a especialidade"></label>
+    <div class="full" style="display:flex;gap:8px"><button class="b">Salvar alterações</button><button class="b s" type="button" data-act="medcancel">Cancelar</button></div>
+  </div></form>`:'';
   return `${hd('Indicações Médicas','Quem encaminha e especialidades')}
   <div class="g2"><div class="card"><h3>Especialidades que mais encaminham</h3>${espList}</div><div class="card"><h3>Médicos indicadores</h3>${list}</div></div>
+  ${editCard}
   <form data-form="ind" class="card"><h3>Cadastrar médico indicador</h3><div class="frm">
     <label>Nome<input name="nome" required></label>
     <label>Especialidade<select name="esp" id="espSel">${opts(ESPS,'Pneumologia')}</select></label>
@@ -621,24 +681,38 @@ V.ind=()=>{
 };
 
 V.loc=()=>{
+  const editing=ui.editLoc?db.locacoes.find(x=>x.id===ui.editLoc):null;
   const cards=db.locacoes.map(l=>{
-    const d=diff(l.proxCobranca),t=diff(l.troca);
+    const d=diff(l.proxCobranca),t=l.troca?diff(l.troca):null;
     const st=d<0?'<span class="pill bad">Cobrança atrasada</span>':d<=5?`<span class="pill fin">Cobra em ${d} d</span>`:'<span class="pill ok">Em dia</span>';
+    const manCard=l.precisaManut
+      ?`<div class="cd" style="font-size:16px">${fmtD(l.troca)}<span>Manutenção: ${E(l.trocaItem||'Manutenção')}${t!==null&&t<0?' · vencida':''}</span></div>`
+      :`<div class="cd" style="font-size:16px">Não<span>Manutenção</span></div>`;
     return `<div class="card"><div class="li" style="border:0;padding:0"><div><b>${E(pac(l.pid).nome)}</b><div class="m">${E(l.equip)}${l.marca?' · '+E(l.marca):''} · série/DN ${E(l.serie)} · desde ${fmtD(l.inicio)}</div></div>${st}</div>
       <div class="g" style="margin-top:12px">
         <div class="cd" style="font-size:18px">${brl(l.valor)}<span>Mensalidade</span></div>
         <div class="cd" style="font-size:16px">${fmtD(l.proxCobranca)}<span>Próxima cobrança</span></div>
-        <div class="cd" style="font-size:16px">${fmtD(l.troca)}<span>Manutenção: ${E(l.trocaItem)}${t<0?' · vencida':''}</span></div>
+        ${manCard}
       </div>
-      <div class="chips" style="margin:6px 0 0"><button class="b s" data-act="cobrar" data-id="${l.id}">Registrar cobrança</button><button class="b s" data-act="manut" data-id="${l.id}">Concluir manutenção (+90 d)</button></div></div>`;
+      <div class="chips" style="margin:6px 0 0">
+        <button class="b s" data-act="cobrar" data-id="${l.id}">Registrar cobrança</button>
+        <button class="b s" data-act="locedit" data-id="${l.id}">Alterar cobrança / manutenção</button>
+        ${l.precisaManut?`<button class="b s" data-act="manut" data-id="${l.id}">Concluir manutenção (+90 d)</button>`:''}
+      </div></div>`;
   }).join('')||'<div class="card empty">Nenhuma locação registrada.</div>';
-  const retornos=[...db.patients].sort((a,b)=>a.proxRetorno.localeCompare(b.proxRetorno)).map(p=>{
-    const d=diff(p.proxRetorno);
-    return `<div class="li"><div><b>${E(p.nome)}</b> <span class="pill">${E(pacoteOf(p))}</span></div><div>${fmtD(p.proxRetorno)} <span class="pill ${d<=7?'ret':''}">${d<0?'atrasado':d===0?'hoje':'em '+d+' d'}</span></div></div>`;
-  }).join('')||'<div class="empty">Sem retornos agendados.</div>';
-  const popts=db.patients.map(p=>`<option value="${p.id}">${E(p.nome)}</option>`).join('');
-  return `${hd('Locações & Retornos','Aparelhos alugados, cobranças, manutenções e agenda')}
-  <div class="g2"><div>${cards}</div><div class="card"><h3>Agenda de retornos</h3>${retornos}</div></div>
+  const editLocForm=editing?`<form data-form="locedit" class="card"><h3>Alterar locação · ${E(pac(editing.pid).nome)}</h3><input type="hidden" name="id" value="${editing.id}"><div class="frm">
+    <label>Valor mensal (R$)<input type="number" step="0.01" name="valor" value="${editing.valor||0}"></label>
+    <label>Próxima cobrança<input type="date" name="cob" value="${E(editing.proxCobranca||ymd(T))}"></label>
+    <label>Precisa de manutenção?<select name="precisaManut" id="editManutSel"><option value="nao" ${!editing.precisaManut?'selected':''}>Não</option><option value="sim" ${editing.precisaManut?'selected':''}>Sim</option></select></label>
+    <div id="editManutFields" class="full" style="display:${editing.precisaManut?'grid':'none'};grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px">
+      <label>Próxima manutenção<input type="date" name="troca" value="${E(editing.troca||P(90))}"></label>
+      <label>Item de manutenção<input name="item" value="${E(editing.trocaItem||'')}" placeholder="Filtro, almofada, máscara..."></label>
+    </div>
+    <div class="full" style="display:flex;gap:8px"><button class="b">Salvar alterações</button><button class="b s" type="button" data-act="loccancel">Cancelar</button></div>
+  </div></form>`:'';
+  return `${hd('Locações','Aparelhos alugados, cobranças e manutenções')}
+  ${editLocForm}
+  <div>${cards}</div>
   <form data-form="loc" class="card"><h3>Nova locação</h3><div class="frm">
     <label>Paciente (digite as iniciais e escolha na lista)<input name="pacNome" list="pacList" autocomplete="off" placeholder="Ex.: Vi..." required></label>
     <datalist id="pacList">${db.patients.map(p=>`<option value="${E(p.nome)}"></option>`).join('')}</datalist>
@@ -647,12 +721,23 @@ V.loc=()=>{
     <label id="marcaOutraWrap" style="display:none">Outra marca<input name="marcaOutra" placeholder="Digite a marca"></label>
     <label>Nº de série / DN<input name="serie" placeholder="Ex.: 12345678901 / 123"></label>
     <label>Início<input type="date" name="ini" value="${ymd(T)}"></label>
-    <label>Valor mensal (R$)<input type="number" step="0.01" name="valor"></label>
+    <label>Valor mensal (R$)<input type="number" step="0.01" name="valor" required></label>
     <label>Próxima cobrança<input type="date" name="cob" value="${P(30)}"></label>
-    <label>Próxima manutenção<input type="date" name="troca" value="${P(90)}"></label>
-    <label>Item de manutenção<input name="item" placeholder="Filtro, almofada, máscara..."></label>
-    <div class="full"><button class="b">Registrar locação</button></div>
+    <label>Precisa de manutenção?<select name="precisaManut" id="novaManutSel"><option value="nao">Não</option><option value="sim">Sim</option></select></label>
+    <div id="novaManutFields" class="full" style="display:none;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px">
+      <label>Próxima manutenção<input type="date" name="troca" value="${P(90)}"></label>
+      <label>Item de manutenção<input name="item" placeholder="Filtro, almofada, máscara..."></label>
+    </div>
+    <div class="full"><button class="b">Registrar locação e computar valor</button></div>
   </div></form>`;
+};
+V.ret=()=>{
+  const retornos=[...db.patients].sort((a,b)=>(a.proxRetorno||'9999-12-31').localeCompare(b.proxRetorno||'9999-12-31')).map(p=>{
+    const d=diff(p.proxRetorno);
+    return `<div class="li"><div><b>${E(p.nome)}</b> <span class="pill">${E(pacoteOf(p))}</span></div><div>${fmtD(p.proxRetorno)} <span class="pill ${d<=7?'ret':''}">${d<0?'atrasado':d===0?'hoje':'em '+d+' d'}</span></div></div>`;
+  }).join('')||'<div class="empty">Sem retornos agendados.</div>';
+  return `${hd('Retornos','Agenda de retornos por plano / atendimento')}
+  <div class="card"><h3>Agenda de retornos</h3>${retornos}</div>`;
 };
 
 function vendasMesHTML(){
@@ -679,22 +764,22 @@ V.est=()=>{
     <div class="cd" style="${abaixo?'color:var(--bad)':''}">${abaixo}<span>Abaixo do mínimo ou zerados</span></div>
   </div>
   <div class="card sc"><table>
-    <tr><th>Item</th><th>Categoria</th><th>Estoque total</th><th>Em uso</th><th>Disponível</th><th>Mínimo</th><th>Status</th><th>Ajustar</th><th></th></tr>
+    <tr><th>Item</th><th>Categoria</th><th>Valor unit.</th><th>Estoque total</th><th>Em uso</th><th>Disponível</th><th>Mínimo</th><th>Status</th><th>Ajustar</th><th></th></tr>
     ${it.map(i=>`<tr>
-      <td><b>${E(i.nome)}</b>${i.vinculo?`<div class="m">conta locações “${E(i.vinculo)}”</div>`:''}</td>
+      <td><b>${E(i.nome)}</b></td>
       <td>${E(i.cat)}</td>
+      <td>${brl(i.valor||0)}</td>
       <td>${ctl(i,'total','Total')}</td>
-      <td>${emUso(i)}${i.vinculo?` <span class="m">(${db.locacoes.filter(l=>(l.equip||'').toLowerCase().includes(i.vinculo.toLowerCase())).length} locação + ${i.extra||0} avulso)</span>`:''}</td>
+      <td>${emUso(i)}</td>
       <td><b>${disp(i)}</b></td>
       <td>${i.min}</td>
       <td>${estStatus(i)}</td>
       <td>${ctl(i,'extra','Uso avulso')}</td>
-      <td><button class="x" data-act="estdel" data-id="${i.id}">✕</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">Nenhum item cadastrado.</td></tr>'}
+      <td><button class="x" data-act="estdel" data-id="${i.id}">✕</button></td></tr>`).join('')||'<tr><td colspan="10" class="empty">Nenhum item cadastrado.</td></tr>'}
   </table></div>
   <form data-form="est" class="card"><h3>Cadastrar item</h3><div class="frm">
     <label>Nome<input name="nome" required placeholder="Ex.: Máscara oronasal M"></label>
     <label>Categoria<select name="cat"><option>Equipamento</option><option>Insumo</option></select></label>
-    <label>Conta locações com o termo<input name="vinc" placeholder="Ex.: CPAP (opcional)"><small class="m">Desconta do disponível as locações ativas cujo equipamento contém esta palavra. Ex.: "CPAP" conta "CPAP automático" e "CPAP".</small></label>
     <label>Estoque total<input type="number" name="total" min="0" value="0"></label>
     <label>Estoque mínimo (alerta)<input type="number" name="min" min="0" value="0"><small class="m">Quando o disponível chegar a este número ou abaixo, aparece alerta de reposição.</small></label>
     <label>Valor unitário (R$)<input type="number" step="0.01" name="valor"></label>
@@ -715,7 +800,7 @@ V.est=()=>{
 V.notif=()=>{
   const all=notifs();
   const L=all.filter(n=>ui.filtro==='todas'||n.tipo===ui.filtro);
-  const F=[['todas','Todas'],['retorno','Retornos de CPAP'],['financeiro','Financeiro / Locações'],['estoque','Estoque']];
+  const F=[['todas','Todas'],['retorno','Retornos'],['financeiro','Financeiro / Locações'],['estoque','Estoque']];
   const lab={retorno:['Retorno','ret'],financeiro:['Locação','fin'],medico:['Devolutiva',''],estoque:['Estoque','bad']};
   return `${hd('Central de Notificações',all.length+' pendência(s) ativa(s)')}
   <div class="chips">${F.map(([f,l])=>`<button class="chip ${ui.filtro===f?'on':''}" data-act="filtro" data-f="${f}">${l} (${f==='todas'?all.length:all.filter(n=>n.tipo===f).length})</button>`).join('')}</div>
@@ -734,24 +819,25 @@ V.visao=()=>{
     const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;
     const rs=db.receitas.filter(r=>r.data.startsWith(k));
     const c=rs.filter(r=>r.tipo==='consulta').reduce((s,r)=>s+r.valor,0);
-    const v=rs.reduce((s,r)=>s+r.valor,0)-c;
-    return{k,lab:d.toLocaleString('pt-BR',{month:'short'}).replace('.',''),ano:d.getFullYear(),c,v,rs};
+    const v=rs.filter(r=>r.tipo==='venda').reduce((s,r)=>s+r.valor,0);
+    const l=rs.filter(r=>r.tipo==='locacao').reduce((s,r)=>s+r.valor,0);
+    return{k,lab:d.toLocaleString('pt-BR',{month:'short'}).replace('.',''),ano:d.getFullYear(),c,v,l,rs};
   });
   const sel=meses[ui.mes];
-  const max=Math.max(1000,...meses.map(m=>m.c+m.v))*1.15;
+  const max=Math.max(1000,...meses.map(m=>m.c+m.v+m.l))*1.15;
   const W=760,H=260,pl=54,pb=30,pt=12,ih=H-pt-pb,bw=(W-pl-10)/12;
   let grid='';
   for(let g=0;g<=4;g++){const y=pt+ih*g/4;grid+=`<line x1="${pl}" x2="${W-8}" y1="${y}" y2="${y}" style="stroke:var(--bd)"/><text x="${pl-8}" y="${y+4}" text-anchor="end" font-size="11" style="fill:var(--mut)">${Math.round(max*(1-g/4)/1000)}k</text>`}
   const bars=meses.map((m,i)=>{
-    const x=pl+i*bw,hc=m.c/max*ih,hv=m.v/max*ih;
-    const tip=`<b>${m.lab} ${m.ano}</b><br>Consultas: ${brl(m.c)}<br>Vendas e locações: ${brl(m.v)}<br>Total: ${brl(m.c+m.v)}`;
+    const x=pl+i*bw,hc=m.c/max*ih,hv=m.v/max*ih,hl=m.l/max*ih;
+    const tip=`<b>${m.lab} ${m.ano}</b><br>Consultas: ${brl(m.c)}<br>Vendas: ${brl(m.v)}<br>Locações: ${brl(m.l)}<br>Total: ${brl(m.c+m.v+m.l)}`;
     return `<g data-act="setmes" data-i="${i}" style="cursor:pointer" data-tip="${E(tip)}">
       ${i===ui.mes?`<rect x="${x+2}" y="${pt}" width="${bw-4}" height="${ih}" rx="8" style="fill:var(--lav)"/>`:''}
       <rect x="${x+bw*.2}" y="${H-pb-hc}" width="${bw*.6}" height="${hc}" rx="4" style="fill:var(--ac)"/>
-      <rect x="${x+bw*.2}" y="${H-pb-hc-hv}" width="${bw*.6}" height="${hv}" rx="4" style="fill:var(--pri)"/>
+      <rect x="${x+bw*.2}" y="${H-pb-hc-hv}" width="${bw*.6}" height="${hv}" rx="4" style="fill:var(--pri)"/><rect x="${x+bw*.2}" y="${H-pb-hc-hv-hl}" width="${bw*.6}" height="${hl}" rx="4" style="fill:var(--gold)"/>
       <text x="${x+bw/2}" y="${H-10}" text-anchor="middle" font-size="11" style="fill:var(--mut)">${m.lab}</text></g>`;
   }).join('');
-  const total=sel.c+sel.v;
+  const total=sel.c+sel.v+sel.l;
   const ret7=db.patients.filter(p=>{const d=diff(p.proxRetorno);return d>=0&&d<=7}).length;
   const det=[...sel.rs].sort((a,b)=>b.data.localeCompare(a.data)).map(r=>`
     <div class="li"><div><span class="pill ${r.tipo==='consulta'?'':'fin'}">${r.tipo==='consulta'?'Consulta':r.tipo==='locacao'?'Locação':'Venda'}</span>
@@ -762,12 +848,13 @@ V.visao=()=>{
   <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
     <div class="cd">${brl(total)}<span>Faturamento de ${sel.lab}</span></div>
     <div class="cd">${brl(sel.c)}<span>Consultas</span></div>
-    <div class="cd">${brl(sel.v)}<span>Vendas e locações</span></div>
+    <div class="cd">${brl(sel.v)}<span>Vendas</span></div>
+    <div class="cd">${brl(sel.l)}<span>Locações</span></div>
     <div class="cd">${ret7}<span>Retornos nos próximos 7 dias</span></div>
   </div>
   <div class="card">
     <h3>Faturamento mensal · últimos 12 meses</h3>
-    <div class="legend"><span><i style="background:var(--ac)"></i>Consultas</span><span><i style="background:var(--pri)"></i>Vendas e locações</span><span>Clique em um mês para detalhar</span></div>
+    <div class="legend"><span><i style="background:var(--ac)"></i>Consultas</span><span><i style="background:var(--pri)"></i>Vendas</span><span><i style="background:var(--gold)"></i>Locações</span><span>Clique em um mês para detalhar</span></div>
     <svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${grid}${bars}</svg>
   </div>
   <div class="g2">
@@ -812,10 +899,14 @@ const FORMS={
   pac(fd){
     const pacote=fd.get('pacote')||'Mensal',pacoteOutro=(fd.get('pacoteOutro')||'').trim();
     if(pacote==='Outro'&&!pacoteOutro){ui.flash='Especifique o pacote / atendimento.';return}
+    const medNome=(fd.get('medNome')||'').trim().toLowerCase();
+    const medFound=medNome?db.medicos.find(m=>m.nome.trim().toLowerCase()===medNome):null;
     const id='p'+uid();
-    db.patients.push({id,nome:fd.get('nome'),nasc:fd.get('nasc')||'',idade:null,queixa:fd.get('queixa')||'',pacote,pacoteOutro:pacote==='Outro'?pacoteOutro:'',aparelho:'',proxRetorno:P(30),medicoId:fd.get('med')||''});
+    const proxRetorno=retornoPorPlano(pacote,pacoteOutro,ymd(T));
+    db.patients.push({id,nome:fd.get('nome'),nasc:fd.get('nasc')||'',idade:null,queixa:fd.get('queixa')||'',pacote,pacoteOutro:pacote==='Outro'?pacoteOutro:'',aparelho:'',proxRetorno,medicoId:medFound?medFound.id:''});
     db.consultas.push({id:uid(),pid:id,num:1,titulo:'Avaliação Inicial',data:ymd(T),anamnese:{},conduta:{},evol:[]});
     ui.ativo=id;ui.cons=null;ui.aba='pac';
+    clearPacDraft();
     markDirty('patients','consultas');
   },
   rec(fd){
@@ -881,8 +972,35 @@ const FORMS={
     const pt=db.patients.find(p=>p.nome.trim().toLowerCase()===nome);
     if(!pt){ui.flash='Selecione um paciente cadastrado na lista de sugestões.';return}
     const marca=fd.get('marca')==='Outra'?(fd.get('marcaOutra')||'').trim():(fd.get('marca')||'');
-    db.locacoes.push({id:uid(),pid:pt.id,equip:fd.get('equip')||'CPAP',marca,serie:fd.get('serie')||'—',inicio:fd.get('ini')||ymd(T),valor:+fd.get('valor')||0,proxCobranca:fd.get('cob')||P(30),troca:fd.get('troca')||P(90),trocaItem:fd.get('item')||'Manutenção'});
+    const precisaManut=fd.get('precisaManut')==='sim';
+    const ini=fd.get('ini')||ymd(T),valor=+fd.get('valor')||0,equip=fd.get('equip')||'CPAP';
+    db.locacoes.push({id:uid(),pid:pt.id,equip,marca,serie:fd.get('serie')||'—',inicio:ini,valor,proxCobranca:fd.get('cob')||P(30),precisaManut,troca:precisaManut?(fd.get('troca')||P(90)):'',trocaItem:precisaManut?(fd.get('item')||'Manutenção'):''});
+    if(valor>0)db.receitas.push({id:uid(),pid:pt.id,data:ini,tipo:'locacao',valor,desc:equip+' · locação inicial'});
+    markDirty('locacoes','receitas');
+    ui.flash=`Locação registrada para ${pt.nome} e valor de ${brl(valor)} computado na Visão Geral.`;
+  },
+  locedit(fd){
+    if(isRestricted())return;
+    const l=db.locacoes.find(x=>x.id===fd.get('id'));if(!l)return;
+    const precisaManut=fd.get('precisaManut')==='sim';
+    l.valor=+fd.get('valor')||0;
+    l.proxCobranca=fd.get('cob')||l.proxCobranca;
+    l.precisaManut=precisaManut;
+    l.troca=precisaManut?(fd.get('troca')||P(90)):'';
+    l.trocaItem=precisaManut?(fd.get('item')||'Manutenção'):'';
+    ui.editLoc=null;
     markDirty('locacoes');
+    ui.flash='Locação atualizada.';
+  },
+  indedit(fd){
+    const m=db.medicos.find(x=>x.id===fd.get('id'));if(!m)return;
+    const esp=fd.get('esp')==='Outra'?(fd.get('espOutra')||'').trim():fd.get('esp');
+    if(!esp){ui.flash='Informe a especialidade.';return}
+    m.nome=(fd.get('nome')||m.nome).trim();
+    m.esp=esp;
+    ui.editMed=null;
+    markDirty('medicos');
+    ui.flash='Médico indicador atualizado.';
   },
   est(fd){
     if(!fd.get('nome'))return;
@@ -945,6 +1063,36 @@ const ACT={
     db.receitas=db.receitas.filter(x=>x.id!==d.id);
     ui.arm=null;
     markDirty('receitas');
+  },
+  mededit(d){ui.editMed=d.id},
+  medcancel(){ui.editMed=null},
+  meddel(d){
+    if(!d.id)return;
+    const armKey='meddel-'+d.id;
+    if(ui.arm!==armKey){ui.arm=armKey;return;}
+    db.medicos=db.medicos.filter(x=>x.id!==d.id);
+    db.patients.forEach(p=>{if(p.medicoId===d.id)p.medicoId=''});
+    if(ui.editMed===d.id)ui.editMed=null;
+    ui.arm=null;
+    markDirty('medicos','patients');
+  },
+  locedit(d){ui.editLoc=d.id},
+  loccancel(){ui.editLoc=null},
+  toggleMedInline(){const b=$('#medInlineBox');if(b)b.style.display=b.style.display==='none'?'block':'none'},
+  addMedInline(){
+    const nm=($('#medInlineNome')?.value||'').trim();
+    const espSel=$('#medInlineEsp')?.value||'Pneumologia';
+    const esp=espSel==='Outra'?($('#medInlineEspOutra')?.value||'').trim():espSel;
+    if(!nm||!esp){ui.flash='Preencha nome e especialidade do médico.';return}
+    const id=uid();
+    db.medicos.push({id,nome:nm,esp});
+    const f=$('#pacForm');
+    if(f){
+      const fd=new FormData(f);
+      savePacDraft({nome:fd.get('nome')||'',nasc:fd.get('nasc')||'',pacote:fd.get('pacote')||'Mensal',pacoteOutro:fd.get('pacoteOutro')||'',queixa:fd.get('queixa')||'',medNome:nm});
+    }
+    markDirty('medicos');
+    ui.flash=`Médico ${nm} cadastrado e selecionado no cadastro do paciente.`;
   },
   estadj(d){
     const i=db.estoque.find(x=>x.id===d.id);if(!i)return;
@@ -1105,7 +1253,7 @@ function render(){
   if(isRestricted()&&RESTRICTED_ABAS.includes(ui.aba))ui.aba='pac';
   if(!db.patients.find(p=>p.id===ui.ativo))ui.ativo=db.patients[0]?db.patients[0].id:null;
   ensureCons();
-  $('#logo').innerHTML=`<img class="lg-l" src="${LOGO_L}" alt="Re-sonhar · Sono e saúde" width="160"><img class="lg-d" src="${LOGO_D}" alt="" width="160">`;
+  $('#logo').innerHTML=`<img class="lg-l" src="${LOGO_L}" alt="Re-sonhar · Sono e saúde" width="160">`;
   const gp={};NAV.filter(([id])=>!(isRestricted()&&RESTRICTED_ABAS.includes(id))).forEach(([id,icn,lb,g])=>{(gp[g]=gp[g]||[]).push([id,icn,lb])});
   const nN=notifs().length;
   $('#nav').innerHTML=Object.entries(gp).map(([g,items])=>`<small>${g}</small>`+items.map(([id,icn,lb])=>`<button class="${ui.aba===id?'on':''}" data-a="${id}"><span class="ic">${ic(icn)}</span>${lb}${id==='notif'&&nN?` <span class="pill" style="margin-left:auto">${nN}</span>`:''}</button>`).join('')).join('');
@@ -1115,7 +1263,7 @@ function render(){
   if(!isRemoteUpdate) save();
 }
 
-$('#authLogo').innerHTML=`<img class="lg-l" src="${LOGO_L}" width="180" alt="Re-sonhar"><img class="lg-d" src="${LOGO_D}" width="180" alt="">`;
+$('#authLogo').innerHTML=`<img class="lg-l" src="${LOGO_L}" width="180" alt="Re-sonhar">`;
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a],[data-act]');if(!t)return;
@@ -1127,7 +1275,7 @@ document.addEventListener('click',e=>{
   if(d.act){
     if(isRestricted()&&RESTRICTED_ACTS.includes(d.act)){ui.msg='Recurso financeiro não disponível neste perfil.';render();return}
     if(['selcons','opencons','pacsel','newcons'].includes(d.act))ui.draft=null;
-    if(d.act!=='clear' && d.act!=='pacdel' && d.act!=='recdel')ui.arm=null;
+    if(d.act!=='clear' && d.act!=='pacdel' && d.act!=='recdel' && d.act!=='meddel')ui.arm=null;
     if(ACT[d.act])ACT[d.act](d);
     const noSave=['setmes','selcons','opencons','pacsel','filtro','closedoc','copyrich','copytext','authreset','exportdoc','resumoauto','gdocs','opendocs'];
     if(noSave.includes(d.act)){isRemoteUpdate=true;render();isRemoteUpdate=false;}
@@ -1139,6 +1287,11 @@ document.addEventListener('change',e=>{
   if(e.target.id==='espSel'){const w=$('#espOutraWrap');if(w)w.style.display=e.target.value==='Outra'?'flex':'none'}
   if(e.target.id==='pacSort'){ui.pacSort=e.target.value;$('#plist').innerHTML=listPac((ui.pacQ||'').toLowerCase());return}
   if(e.target.id==='marcaSel'){const w=$('#marcaOutraWrap');if(w)w.style.display=e.target.value==='Outra'?'flex':'none'}
+  if(e.target.id==='espEditSel'){const w=$('#espEditOutraWrap');if(w)w.style.display=e.target.value==='Outra'?'flex':'none'}
+  if(e.target.id==='medInlineEsp'){const w=$('#medInlineEspOutraWrap');if(w)w.style.display=e.target.value==='Outra'?'flex':'none'}
+  if(e.target.id==='novaManutSel'){const w=$('#novaManutFields');if(w)w.style.display=e.target.value==='sim'?'grid':'none'}
+  if(e.target.id==='editManutSel'){const w=$('#editManutFields');if(w)w.style.display=e.target.value==='sim'?'grid':'none'}
+  if(e.target.closest&&e.target.closest('#pacForm')){const fd=new FormData($('#pacForm'));savePacDraft({nome:fd.get('nome')||'',nasc:fd.get('nasc')||'',pacote:fd.get('pacote')||'Mensal',pacoteOutro:fd.get('pacoteOutro')||'',queixa:fd.get('queixa')||'',medNome:fd.get('medNome')||''})}
   if(e.target.id==='selPacIn'){const nm=e.target.value.trim().toLowerCase();const pt=db.patients.find(p=>p.nome.trim().toLowerCase()===nm);if(pt){ui.ativo=pt.id;ui.cons=null;ui.doc=false;ui.draft=null;isRemoteUpdate=true;render();isRemoteUpdate=false;}}
 });
 document.addEventListener('input',e=>{
