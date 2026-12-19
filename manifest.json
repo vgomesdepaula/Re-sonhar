@@ -1,13 +1,12 @@
 {
-  "name": "Re-sonhar",
+  "name": "Re-sonhar · Sono e saúde",
   "short_name": "Re-sonhar",
-  "description": "Painel de acompanhamento e agendamento Re-sonhar",
-  "lang": "pt-BR",
-  "start_url": "/Re-sonhar1/",
-  "scope": "/Re-sonhar1/",
+  "description": "Plataforma clínica de sono, pacientes, locações, estoque e faturamento.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#e2dff3",
-  "theme_color": "#5b3cd6",
+  "background_color": "#f6efe3",
+  "theme_color": "#7a4f22",
   "icons": [
     {
       "src": "icon-192.png",
