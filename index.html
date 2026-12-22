@@ -118,6 +118,40 @@ details summary{cursor:pointer;font-weight:700;color:var(--pri);margin-bottom:12
 .err{color:var(--bad);font-size:12px;min-height:16px}
 .imp{background:var(--soft);color:var(--pri);border:1px solid var(--bd);border-left:4px solid var(--pri);border-radius:12px;padding:10px 14px;margin-bottom:14px;font-weight:600}
 .link{background:none;border:0;color:var(--pri);cursor:pointer;font:inherit;font-size:12px;text-align:left;padding:0}
+/* Agenda */
+.ag-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ag-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ag-title{font-size:18px;font-weight:800;text-transform:capitalize;margin-left:6px;letter-spacing:-.01em}
+.ag-views{display:flex;background:var(--lav);border-radius:12px;padding:3px;gap:2px}
+.ag-views button{background:none;border:0;color:var(--mut);padding:6px 12px;border-radius:9px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.ag-views button.on{background:var(--hd);color:#fff}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--bd);border-left:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.cal-dow{background:var(--lav);padding:8px 6px;font-size:11px;font-weight:700;color:var(--mut);text-align:center;text-transform:uppercase;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+.cal-cell{min-height:92px;padding:6px;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);background:var(--card);cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:background .15s}
+.cal-cell:hover{background:var(--lav)}
+.cal-cell.out{opacity:.42}
+.cal-cell.today{background:var(--soft)}
+.cal-num{font-size:12px;font-weight:700;color:var(--tx);display:flex;justify-content:flex-end}
+.cal-cell.today .cal-num span{background:var(--pri);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px}
+.ag-ev{font-size:11px;font-weight:600;padding:3px 6px;border-radius:7px;background:#dcfce7;color:#166534;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;border:0;text-align:left;cursor:pointer;font-family:inherit;width:100%}
+.ag-ev.atraso{background:#fee2e2;color:#991b1b}
+.ag-ev.ret{background:#e4f2ec;color:#2f6e5c}
+.ag-ev.cons{background:#fbf0d9;color:#86600f}
+:root[data-theme=dark] .ag-ev{background:#153524;color:#86efac}
+:root[data-theme=dark] .ag-ev.atraso{background:#3a1717;color:#fca5a5}
+:root[data-theme=dark] .ag-ev.ret{background:#14302a;color:#86efac}
+:root[data-theme=dark] .ag-ev.cons{background:#3a2c15;color:#f0c674}
+.ag-modal-ov{position:fixed;inset:0;background:rgba(20,10,5,.45);display:flex;align-items:center;justify-content:center;z-index:120;padding:16px}
+.ag-modal{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px;width:100%;max-width:440px;box-shadow:0 12px 32px rgba(0,0,0,.2)}
+.ag-modal h3{margin:0 0 4px;font-size:18px}
+.ag-modal .m{margin-bottom:14px}
+.ag-presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ag-presets button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:6px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.ag-presets button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.ag-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
+.ag-daycol{background:var(--lav);border:1px solid var(--bd);border-radius:14px;padding:10px;min-height:130px;display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.ag-daycol.today{background:var(--soft);border-color:var(--pri)}
+@media (max-width:700px){.cal-cell{min-height:66px;padding:4px}.ag-ev{font-size:10px;padding:2px 4px}}
 body.locked .app{display:none}
 </style>
 </head>
@@ -198,17 +232,17 @@ const SB=['Ronca alto?','Cansado durante o dia?','Alguém observou pausas na res
 const SINT=['Ronco','Apneia presenciada','Engasgos','Noctúria','Boca seca','Cefaleia matinal','Sonolência diurna excessiva','Insônia'];
 const COM=['Hipertensão','Diabetes','Arritmias','Obesidade','Rinite / obstrução nasal','DRGE / refluxo','Ansiedade / depressão','Doença cardiovascular'];
 const ESPS=['Pneumologia','Otorrinolaringologia','Neurologia','Cardiologia','Psiquiatria','Clínica geral','Outra'];
-const IP={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0112 0M16 4a3.5 3.5 0 010 7M18 20a6 6 0 00-3-5"/>',anam:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',cond:'<path d="M4 20l4-1 11-11-3-3L5 16z"/>',ind:'<path d="M4 4h16v12H8l-4 4z"/>',loc:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',est:'<path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/>',bell:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>'};
+const IP={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0112 0M16 4a3.5 3.5 0 010 7M18 20a6 6 0 00-3-5"/>',anam:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',cond:'<path d="M4 20l4-1 11-11-3-3L5 16z"/>',ind:'<path d="M4 4h16v12H8l-4 4z"/>',loc:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',est:'<path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/>',bell:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24">${IP[k]}</svg>`;
-const NAV=[['pac','users','Pacientes','Clínica'],['anam','anam','Anamnese','Clínica'],['cond','cond','Conduta','Clínica'],['ind','ind','Indicações Médicas','Gestão'],['loc','loc','Locações','Gestão'],['ret','loc','Retornos','Gestão'],['est','est','Estoque','Gestão'],['notif','bell','Notificações','Gestão'],['visao','home','Visão Geral','Painel']];
+const NAV=[['agenda','cal','Agenda','Clínica'],['pac','users','Pacientes','Clínica'],['anam','anam','Anamnese','Clínica'],['cond','cond','Conduta','Clínica'],['ind','ind','Indicações Médicas','Gestão'],['loc','loc','Locações','Gestão'],['ret','loc','Retornos','Gestão'],['est','est','Estoque','Gestão'],['notif','bell','Notificações','Gestão'],['visao','home','Visão Geral','Painel']];
 
 function seed(){
-  return {patients:[],medicos:[],consultas:[],locacoes:[],estoque:[],receitas:[],notif:{}};
+  return {patients:[],medicos:[],consultas:[],locacoes:[],estoque:[],receitas:[],agenda:[],notif:{}};
 }
 
 let db=null;
 let isRemoteUpdate=false;
-const ui={aba:'pac',ativo:null,cons:null,mes:11,filtro:'todas',pacQ:'',pacSort:'recentes',arm:null,doc:false,msg:'',draft:null,flash:null};
+const ui={aba:'agenda',ativo:null,cons:null,mes:11,filtro:'todas',pacQ:'',pacSort:'recentes',arm:null,doc:false,msg:'',draft:null,flash:null,agView:'mes',agRef:ymd(T),agModal:null};
 
 function setSyncStatus(state, text){
   const dot=$('#syncDot'), txt=$('#syncTxt');
@@ -275,6 +309,7 @@ function normalizeDb(raw){
   d.estoque = Array.isArray(d.estoque) ? d.estoque : (d.estoque ? Object.values(d.estoque) : []);
   d.receitas = Array.isArray(d.receitas) ? d.receitas : (d.receitas ? Object.values(d.receitas) : []);
   d.vendas = Array.isArray(d.vendas) ? d.vendas : (d.vendas ? Object.values(d.vendas) : []);
+  d.agenda = Array.isArray(d.agenda) ? d.agenda : (d.agenda ? Object.values(d.agenda) : []);
   d.notif = d.notif || {};
   return d;
 }
@@ -446,6 +481,147 @@ ${resumo}`;
 
 /* ---------- visões ---------- */
 const V={};
+
+
+/* ---------- Agenda ---------- */
+function agendaEvents(){
+  const out=[];
+  (db.agenda||[]).forEach(ev=>{
+    out.push({id:ev.id,source:'agenda',pid:ev.pid,data:ev.data,hora:ev.hora||'',titulo:ev.titulo||'Reavaliação',nota:ev.nota||''});
+  });
+  (db.patients||[]).forEach(p=>{
+    if(!p.proxRetorno)return;
+    const dup=(db.agenda||[]).some(ev=>ev.pid===p.id&&ev.data===p.proxRetorno);
+    if(!dup)out.push({id:'ret-'+p.id,source:'retorno',pid:p.id,data:p.proxRetorno,hora:'',titulo:'Reavaliação',nota:pacoteOf(p)});
+  });
+  return out.sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+}
+function timeOptions15(sel){
+  const list=['<option value="">Sem horário (dia inteiro)</option>'];
+  for(let h=6;h<=22;h++){for(let m=0;m<60;m+=15){const v=`${pad(h)}:${pad(m)}`;list.push(`<option value="${v}" ${v===sel?'selected':''}>${v}</option>`)}}
+  return list.join('');
+}
+function agEventBtn(ev){
+  const d=diff(ev.data);
+  const cls=d<0?'atraso':ev.source==='retorno'?'ret':'cons';
+  const pref=ev.hora?ev.hora+' · ':'';
+  const nm=pac(ev.pid).nome||'—';
+  const label=`${d<0?'⚠ ':''}${pref}${ev.titulo} — ${nm}`;
+  return `<button type="button" class="ag-ev ${cls}" data-act="agopen" data-pid="${ev.pid}" data-id="${ev.id}" data-src="${ev.source}" title="${E(label)}">${E(label)}</button>`;
+}
+function agModalHTML(){
+  const m=ui.agModal;if(!m)return '';
+  if(m.step===1){
+    const pt=m.pid?db.patients.find(p=>p.id===m.pid):null;
+    return `<div class="ag-modal-ov" data-act="agclosebg"><div class="ag-modal" onclick="event.stopPropagation()">
+      <h3>Escolha o paciente</h3>
+      <div class="m">Busque pelo nome do paciente cadastrado para agendar.</div>
+      <label style="margin-bottom:14px">Paciente *
+        <input id="agPacIn" list="agPacList" autocomplete="off" placeholder="Digite para buscar..." value="${E(m.pacNome||(pt?pt.nome:''))}">
+        <datalist id="agPacList">${db.patients.map(p=>`<option value="${E(p.nome)}"></option>`).join('')}</datalist>
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button class="b s" type="button" data-act="agclose">Cancelar</button>
+        <button class="b" type="button" data-act="agstep2">Continuar</button>
+      </div>
+    </div></div>`;
+  }
+  const dt=m.data||ymd(T);
+  const isP=n=>m.preset===n?'on':'';
+  return `<div class="ag-modal-ov" data-act="agclosebg"><div class="ag-modal" onclick="event.stopPropagation()">
+    <h3>Data e horário</h3>
+    <div class="m">Paciente: <b>${E(pac(m.pid).nome)}</b></div>
+    <div class="ag-presets">
+      <button type="button" class="${isP(15)}" data-act="agpreset" data-d="15">15 dias</button>
+      <button type="button" class="${isP(30)}" data-act="agpreset" data-d="30">30 dias</button>
+      <button type="button" class="${isP(60)}" data-act="agpreset" data-d="60">60 dias</button>
+      <button type="button" class="${m.preset==='custom'?'on':''}" data-act="agpreset" data-d="custom">Outra data</button>
+    </div>
+    <div class="frm" style="grid-template-columns:1fr;gap:10px;margin-bottom:14px">
+      <label>Data<input type="date" id="agDataIn" value="${E(dt)}"></label>
+      <label>Horário (opcional)<select id="agHoraIn">${timeOptions15(m.hora||'')}</select><small class="m">Deixe em branco para dia inteiro. Intervalos de 15 min.</small></label>
+      <label>Tipo / descrição<input id="agTituloIn" value="${E(m.titulo||'Reavaliação')}" placeholder="Ex.: Reavaliação, Retorno, Consulta"></label>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <button class="b s" type="button" data-act="agback">Voltar</button>
+      <div style="display:flex;gap:8px">
+        <button class="b s" type="button" data-act="agclose">Cancelar</button>
+        <button class="b" type="button" data-act="agsave">Agendar</button>
+      </div>
+    </div>
+  </div></div>`;
+}
+V.agenda=()=>{
+  const ref=parse(ui.agRef||ymd(T));
+  const evs=agendaEvents();
+  const byDate={};
+  evs.forEach(ev=>{(byDate[ev.data]=byDate[ev.data]||[]).push(ev)});
+  const todayStr=ymd(T);
+  let title='',body='';
+  if(ui.agView==='mes'){
+    title=ref.toLocaleString('pt-BR',{month:'long',year:'numeric'});
+    const first=new Date(ref.getFullYear(),ref.getMonth(),1);
+    const start=addD(first,-first.getDay());
+    const dows=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
+    let cells='';
+    for(let i=0;i<42;i++){
+      const d=addD(start,i),ds=ymd(d);
+      const out=d.getMonth()!==ref.getMonth();
+      const dayEvs=(byDate[ds]||[]).map(agEventBtn).join('');
+      cells+=`<div class="cal-cell ${out?'out':''} ${ds===todayStr?'today':''}" data-act="agday" data-date="${ds}">
+        <div class="cal-num"><span>${d.getDate()}</span></div>${dayEvs}</div>`;
+    }
+    body=`<div class="cal-grid">${dows}${cells}</div>`;
+  }else if(ui.agView==='semana'){
+    const start=addD(ref,-ref.getDay());
+    const end=addD(start,6);
+    title=`${fmtD(ymd(start))} — ${fmtD(ymd(end))}`;
+    let cols='';
+    for(let i=0;i<7;i++){
+      const d=addD(start,i),ds=ymd(d);
+      const dayEvs=(byDate[ds]||[]).map(agEventBtn).join('');
+      cols+=`<div class="ag-daycol ${ds===todayStr?'today':''}" data-act="agday" data-date="${ds}">
+        <div style="font-weight:700;font-size:12px">${d.toLocaleString('pt-BR',{weekday:'short'})} · ${d.getDate()}/${d.getMonth()+1}</div>
+        ${dayEvs||'<span class="m">Livre</span>'}</div>`;
+    }
+    body=`<div class="ag-week">${cols}</div>`;
+  }else{
+    const ds=ymd(ref);
+    title=ref.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    const dayEvs=byDate[ds]||[];
+    body=`<div style="display:grid;gap:8px">${dayEvs.map(ev=>`<div class="li"><div>${agEventBtn(ev)}<div class="m" style="margin-top:4px">${E(pac(ev.pid).nome)}${ev.nota?' · '+E(ev.nota):''}</div></div>
+      <div style="display:flex;gap:6px"><button class="b s" type="button" data-act="nopen" data-pid="${ev.pid}">Abrir paciente</button>${ev.source==='agenda'?`<button class="x" type="button" data-act="agdel" data-id="${ev.id}" title="Remover agendamento">✕</button>`:''}</div></div>`).join('')||'<div class="empty">Nenhum agendamento neste dia.</div>'}</div>`;
+  }
+  const prox7=evs.filter(ev=>{const d=diff(ev.data);return d>=-7&&d<=7});
+  const proxHTML=prox7.map(ev=>{
+    const d=diff(ev.data);
+    return `<div class="li"><div><b>${fmtD(ev.data)}${ev.hora?' · '+ev.hora:''}</b> — ${E(pac(ev.pid).nome)} <span class="pill ${d<0?'bad':d===0?'fin':'ret'}">${d<0?'atrasado ('+(-d)+' d)':d===0?'hoje':'em '+d+' d'}</span>
+      <div class="m">${E(ev.titulo)}${ev.nota?' · '+E(ev.nota):''}</div></div>
+      <div style="display:flex;gap:6px"><button class="b s" type="button" data-act="nopen" data-pid="${ev.pid}">Abrir</button>${ev.source==='agenda'?`<button class="x" type="button" data-act="agdel" data-id="${ev.id}" title="Remover">✕</button>`:''}</div></div>`;
+  }).join('')||'<div class="empty">Nenhuma reavaliação próxima.</div>';
+  return `${hd('Agenda','Próximos eventos, reavaliações e retornos')}
+  <div class="card">
+    <div class="ag-bar">
+      <div class="ag-nav">
+        <button class="b s" type="button" data-act="agprev">‹</button>
+        <button class="b s" type="button" data-act="agnext">›</button>
+        <button class="b s" type="button" data-act="agtoday">Hoje</button>
+        <span class="ag-title">${E(title)}</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="ag-views">
+          <button type="button" class="${ui.agView==='mes'?'on':''}" data-act="agview" data-v="mes">Mês</button>
+          <button type="button" class="${ui.agView==='semana'?'on':''}" data-act="agview" data-v="semana">Semana</button>
+          <button type="button" class="${ui.agView==='dia'?'on':''}" data-act="agview" data-v="dia">Dia</button>
+        </div>
+        <button class="b" type="button" data-act="agnew">+ Agendar</button>
+      </div>
+    </div>
+    ${body}
+  </div>
+  <div class="card"><h3>Próximas reavaliações (últimos 7 / próximos 7 dias)</h3>${proxHTML}</div>
+  ${agModalHTML()}`;
+};
 
 V.pac=()=>{
   const q=ui.pacQ.toLowerCase();
@@ -1023,6 +1199,60 @@ function copyPlain(txt){
 }
 const ACT={
   setmes(d){ui.mes=+d.i},
+  agview(d){ui.agView=d.v},
+  agtoday(){ui.agRef=ymd(T)},
+  agprev(){
+    const r=parse(ui.agRef||ymd(T));
+    if(ui.agView==='mes')ui.agRef=ymd(new Date(r.getFullYear(),r.getMonth()-1,1));
+    else if(ui.agView==='semana')ui.agRef=ymd(addD(r,-7));
+    else ui.agRef=ymd(addD(r,-1));
+  },
+  agnext(){
+    const r=parse(ui.agRef||ymd(T));
+    if(ui.agView==='mes')ui.agRef=ymd(new Date(r.getFullYear(),r.getMonth()+1,1));
+    else if(ui.agView==='semana')ui.agRef=ymd(addD(r,7));
+    else ui.agRef=ymd(addD(r,1));
+  },
+  agnew(){ui.agModal={step:1,pid:ui.ativo||'',pacNome:'',data:ui.agRef||ymd(T),hora:'',titulo:'Reavaliação',preset:'custom'}},
+  agday(d){if(d.date)ui.agModal={step:1,pid:'',pacNome:'',data:d.date,hora:'',titulo:'Reavaliação',preset:'custom'}},
+  agclose(){ui.agModal=null},
+  agclosebg(){ui.agModal=null},
+  agstep2(){
+    if(!ui.agModal)return;
+    const nm=($('#agPacIn')?.value||'').trim().toLowerCase();
+    const pt=db.patients.find(p=>p.nome.trim().toLowerCase()===nm);
+    if(!pt){ui.flash='Selecione um paciente cadastrado na lista.';return}
+    ui.agModal.pid=pt.id;ui.agModal.pacNome=pt.nome;ui.agModal.step=2;
+  },
+  agback(){if(ui.agModal)ui.agModal.step=1},
+  agpreset(d){
+    if(!ui.agModal)return;
+    const dt=$('#agDataIn')?.value||ui.agModal.data;
+    ui.agModal.hora=$('#agHoraIn')?.value||ui.agModal.hora||'';
+    ui.agModal.titulo=$('#agTituloIn')?.value||ui.agModal.titulo||'Reavaliação';
+    if(d.d==='custom'){ui.agModal.preset='custom';ui.agModal.data=dt;}
+    else{const n=+d.d;ui.agModal.preset=n;ui.agModal.data=ymd(addD(T,n));}
+  },
+  agsave(){
+    if(!ui.agModal||!ui.agModal.pid)return;
+    const data=$('#agDataIn')?.value||ui.agModal.data||ymd(T);
+    const hora=$('#agHoraIn')?.value||'';
+    const titulo=($('#agTituloIn')?.value||'Reavaliação').trim()||'Reavaliação';
+    const pid=ui.agModal.pid;
+    db.agenda=Array.isArray(db.agenda)?db.agenda:[];
+    db.agenda.push({id:uid(),pid,data,hora,titulo,nota:''});
+    const pt=db.patients.find(p=>p.id===pid);
+    if(pt)pt.proxRetorno=data;
+    ui.agRef=data;ui.agModal=null;
+    markDirty('agenda','patients');
+    ui.flash=`Agendamento salvo para ${pac(pid).nome} em ${fmtD(data)}${hora?' às '+hora:''}.`;
+  },
+  agdel(d){
+    if(!d.id)return;
+    db.agenda=(db.agenda||[]).filter(x=>x.id!==d.id);
+    markDirty('agenda');
+  },
+  agopen(d){if(d.pid){ui.ativo=d.pid;ui.cons=null;ui.aba='pac'}},
   selcons(d){ui.cons=d.id;ui.doc=false},
   opencons(d){ui.cons=d.id;ui.aba='anam';ui.doc=false},
   newcons(){
@@ -1277,7 +1507,7 @@ document.addEventListener('click',e=>{
     if(['selcons','opencons','pacsel','newcons'].includes(d.act))ui.draft=null;
     if(d.act!=='clear' && d.act!=='pacdel' && d.act!=='recdel' && d.act!=='meddel')ui.arm=null;
     if(ACT[d.act])ACT[d.act](d);
-    const noSave=['setmes','selcons','opencons','pacsel','filtro','closedoc','copyrich','copytext','authreset','exportdoc','resumoauto','gdocs','opendocs'];
+    const noSave=['setmes','selcons','opencons','pacsel','filtro','closedoc','copyrich','copytext','authreset','exportdoc','resumoauto','gdocs','opendocs','agview','agtoday','agprev','agnext','agnew','agday','agclose','agclosebg','agstep2','agback','agpreset','agopen'];
     if(noSave.includes(d.act)){isRemoteUpdate=true;render();isRemoteUpdate=false;}
     else render();
   }
