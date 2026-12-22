@@ -513,7 +513,7 @@ function agModalHTML(){
   const m=ui.agModal;if(!m)return '';
   if(m.step===1){
     const pt=m.pid?db.patients.find(p=>p.id===m.pid):null;
-    return `<div class="ag-modal-ov" data-act="agclosebg"><div class="ag-modal" onclick="event.stopPropagation()">
+    return `<div class="ag-modal-ov"><div class="ag-modal">
       <h3>Escolha o paciente</h3>
       <div class="m">Busque pelo nome do paciente cadastrado para agendar.</div>
       <label style="margin-bottom:14px">Paciente *
@@ -528,7 +528,7 @@ function agModalHTML(){
   }
   const dt=m.data||ymd(T);
   const isP=n=>m.preset===n?'on':'';
-  return `<div class="ag-modal-ov" data-act="agclosebg"><div class="ag-modal" onclick="event.stopPropagation()">
+  return `<div class="ag-modal-ov"><div class="ag-modal">
     <h3>Data e horário</h3>
     <div class="m">Paciente: <b>${E(pac(m.pid).nome)}</b></div>
     <div class="ag-presets">
@@ -1496,6 +1496,7 @@ function render(){
 $('#authLogo').innerHTML=`<img class="lg-l" src="${LOGO_L}" width="180" alt="Re-sonhar">`;
 
 document.addEventListener('click',e=>{
+  if(e.target.classList&&e.target.classList.contains('ag-modal-ov')){ui.agModal=null;isRemoteUpdate=true;render();isRemoteUpdate=false;return}
   const t=e.target.closest('[data-a],[data-act]');if(!t)return;
   const d={...t.dataset};
   if(d.a==='menu'){document.body.classList.toggle('mo');return}
