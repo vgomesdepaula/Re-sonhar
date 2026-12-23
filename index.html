@@ -105,7 +105,7 @@ html,body{overflow-x:clip;max-width:100vw}
  .prow{grid-template-columns:86px 1fr 64px}
  .ag-bar{gap:8px}
  .ag-title{font-size:15px;margin-left:0;width:100%}
- .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));width:100%;border-radius:12px}
+ .cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));min-width:520px;width:100%;border-radius:12px}
  .cal-dow{padding:6px 1px;font-size:9px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
  .cal-cell{min-height:68px;padding:3px 2px;gap:2px;min-width:0;overflow:hidden}
  .cal-num{font-size:10px}
@@ -139,15 +139,22 @@ html,body{overflow-x:clip;max-width:100vw}
 .ag-views{display:flex;background:var(--lav);border-radius:12px;padding:3px;gap:2px}
 .ag-views button{background:none;border:0;color:var(--mut);padding:6px 12px;border-radius:9px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .ag-views button.on{background:var(--hd);color:#fff}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--bd);border-left:1px solid var(--bd);border-radius:14px;overflow:hidden}
-.cal-dow{background:var(--lav);padding:8px 6px;font-size:11px;font-weight:700;color:var(--mut);text-align:center;text-transform:uppercase;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd)}
-.cal-cell{min-height:92px;padding:6px;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);background:var(--card);cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:background .15s}
+.cal-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.cal-wrap::-webkit-scrollbar{height:8px}
+.cal-wrap::-webkit-scrollbar-thumb{background:#cdb99a;border-radius:99px}
+.cal-wrap::-webkit-scrollbar-track{background:var(--lav);border-radius:99px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:680px;width:100%;border-top:1px solid var(--bd);border-left:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.cal-dow{background:var(--lav);padding:8px 6px;font-size:11px;font-weight:700;color:var(--mut);text-align:center;text-transform:uppercase;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);min-width:0}
+.cal-cell{min-height:92px;padding:6px;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);background:var(--card);cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:background .15s;min-width:0;overflow:hidden}
 .cal-cell:hover{background:var(--lav)}
 .cal-cell.out{opacity:.42}
 .cal-cell.today{background:var(--soft)}
 .cal-num{font-size:12px;font-weight:700;color:var(--tx);display:flex;justify-content:flex-end}
 .cal-cell.today .cal-num span{background:var(--pri);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px}
-.ag-ev{font-size:11px;font-weight:600;padding:3px 6px;border-radius:7px;background:#dcfce7;color:#166534;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;border:0;text-align:left;cursor:pointer;font-family:inherit;width:100%}
+.ag-ev-row{display:flex;align-items:center;gap:2px;width:100%;min-width:0}
+.ag-ev{font-size:11px;font-weight:600;padding:3px 6px;border-radius:7px;background:#dcfce7;color:#166534;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;border:0;text-align:left;cursor:pointer;font-family:inherit;flex:1;min-width:0}
+.ag-ev-x{background:none;border:0;color:var(--mut);cursor:pointer;font-size:11px;line-height:1;padding:2px 4px;border-radius:5px;flex:none}
+.ag-ev-x:hover{background:#fee2e2;color:#991b1b}
 .ag-ev[draggable="true"]{cursor:grab}
 .ag-ev.dragging{opacity:.45}
 .cal-cell.drag-over,.ag-daycol.drag-over{outline:2px solid var(--pri);background:var(--soft)}
@@ -524,7 +531,7 @@ function agEventBtn(ev){
   const pref=ev.hora?ev.hora+' · ':'';
   const nm=pac(ev.pid).nome||'—';
   const label=`${d<0?'⚠ ':''}${pref}${ev.titulo} — ${nm}`;
-  return `<button type="button" class="ag-ev ${cls}" draggable="true" data-agdrag="1" data-act="agopen" data-pid="${ev.pid}" data-id="${ev.id}" data-src="${ev.source}" data-date="${ev.data}" data-hora="${E(ev.hora||'')}" data-titulo="${E(ev.titulo||'Reavaliação')}" title="${E(label)}">${E(label)}</button>`;
+  return `<div class="ag-ev-row"><button type="button" class="ag-ev ${cls}" draggable="true" data-agdrag="1" data-act="agedit" data-pid="${ev.pid}" data-id="${ev.id}" data-src="${ev.source}" data-date="${ev.data}" data-hora="${E(ev.hora||'')}" data-titulo="${E(ev.titulo||'Reavaliação')}" title="${E(label)} (clique para editar)">${E(label)}</button><button type="button" class="ag-ev-x" data-act="agdel" data-id="${ev.id}" data-pid="${ev.pid}" data-src="${ev.source}" data-date="${ev.data}" title="Excluir do calendário">×</button></div>`;
 }
 function agModalHTML(){
   const m=ui.agModal;if(!m)return '';
@@ -545,25 +552,27 @@ function agModalHTML(){
   }
   const dt=m.data||ymd(T);
   const isP=n=>m.preset===n?'on':'';
+  const isEdit=Boolean(m.editId);
   return `<div class="ag-modal-ov"><div class="ag-modal">
-    <h3>Data e horário</h3>
+    <h3>${isEdit?'Editar compromisso':'Data e horário'}</h3>
     <div class="m">Paciente: <b>${E(pac(m.pid).nome)}</b></div>
-    <div class="ag-presets">
+    ${isEdit?'':`<div class="ag-presets">
       <button type="button" class="${isP(15)}" data-act="agpreset" data-d="15">15 dias</button>
       <button type="button" class="${isP(30)}" data-act="agpreset" data-d="30">30 dias</button>
       <button type="button" class="${isP(60)}" data-act="agpreset" data-d="60">60 dias</button>
       <button type="button" class="${m.preset==='custom'?'on':''}" data-act="agpreset" data-d="custom">Outra data</button>
-    </div>
+    </div>`}
     <div class="frm" style="grid-template-columns:1fr;gap:10px;margin-bottom:14px">
+      <label>Título / descrição do compromisso<input id="agTituloIn" value="${E(m.titulo||'Reavaliação')}" placeholder="Ex.: Reavaliação, Retorno, Consulta"></label>
       <label>Data<input type="date" id="agDataIn" value="${E(dt)}"></label>
       <label>Horário (opcional)<select id="agHoraIn">${timeOptions15(m.hora||'')}</select><small class="m">Deixe em branco para dia inteiro. Intervalos de 15 min.</small></label>
-      <label>Tipo / descrição<input id="agTituloIn" value="${E(m.titulo||'Reavaliação')}" placeholder="Ex.: Reavaliação, Retorno, Consulta"></label>
     </div>
     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-      <button class="b s" type="button" data-act="agback">Voltar</button>
+      ${isEdit?`<button class="b s" type="button" data-act="agopen" data-pid="${m.pid}">Abrir ficha</button>`:`<button class="b s" type="button" data-act="agback">Voltar</button>`}
       <div style="display:flex;gap:8px">
+        ${isEdit?`<button class="b s" type="button" style="color:var(--bad)" data-act="agdel" data-id="${m.editId}" data-pid="${m.pid}" data-src="${m.editSrc||'agenda'}" data-date="${E(dt)}">Excluir</button>`:''}
         <button class="b s" type="button" data-act="agclose">Cancelar</button>
-        <button class="b" type="button" data-act="agsave">Agendar</button>
+        <button class="b" type="button" data-act="agsave">${isEdit?'Salvar':'Agendar'}</button>
       </div>
     </div>
   </div></div>`;
@@ -588,7 +597,7 @@ V.agenda=()=>{
       cells+=`<div class="cal-cell ${out?'out':''} ${ds===todayStr?'today':''}" data-act="agday" data-date="${ds}">
         <div class="cal-num"><span>${d.getDate()}</span></div>${dayEvs}</div>`;
     }
-    body=`<div class="cal-grid">${dows}${cells}</div>`;
+    body=`<div class="cal-wrap"><div class="cal-grid">${dows}${cells}</div></div>`;
   }else if(ui.agView==='semana'){
     const start=addD(ref,-ref.getDay());
     const end=addD(start,6);
@@ -1250,13 +1259,31 @@ const ACT={
     if(d.d==='custom'){ui.agModal.preset='custom';ui.agModal.data=dt;}
     else{const n=+d.d;ui.agModal.preset=n;ui.agModal.data=ymd(addD(T,n));}
   },
+  agedit(d){
+    ui.agModal={step:2,editId:d.id,editSrc:d.src||'agenda',pid:d.pid||'',data:d.date||ymd(T),hora:d.hora||'',titulo:d.titulo||'Reavaliação',preset:'custom'};
+  },
   agsave(){
-    if(!ui.agModal||!ui.agModal.pid)return;
+    if(!ui.agModal)return;
     const data=$('#agDataIn')?.value||ui.agModal.data||ymd(T);
     const hora=$('#agHoraIn')?.value||'';
     const titulo=($('#agTituloIn')?.value||'Reavaliação').trim()||'Reavaliação';
-    const pid=ui.agModal.pid;
+    const pid=ui.agModal.pid||'';
     db.agenda=Array.isArray(db.agenda)?db.agenda:[];
+    if(ui.agModal.editId){
+      if(ui.agModal.editSrc==='agenda'){
+        const ev=db.agenda.find(x=>x.id===ui.agModal.editId);
+        if(ev){ev.data=data;ev.hora=hora;ev.titulo=titulo;}
+      }else{
+        db.agenda.push({id:uid(),pid,data,hora,titulo,nota:''});
+      }
+      const pt=db.patients.find(p=>p.id===pid);
+      if(pt)pt.proxRetorno=data;
+      ui.agRef=data;ui.agModal=null;
+      markDirty('agenda','patients');
+      ui.flash=`Compromisso atualizado: "${titulo}" em ${fmtD(data)}${hora?' às '+hora:''}.`;
+      return;
+    }
+    if(!pid)return;
     db.agenda.push({id:uid(),pid,data,hora,titulo,nota:''});
     const pt=db.patients.find(p=>p.id===pid);
     if(pt)pt.proxRetorno=data;
@@ -1266,8 +1293,19 @@ const ACT={
   },
   agdel(d){
     if(!d.id)return;
+    if(d.src==='retorno' && d.pid){
+      const pt=db.patients.find(p=>p.id===d.pid);
+      if(pt){pt.proxRetorno='';markDirty('patients');ui.agModal=null;ui.flash=`Retorno de ${pt.nome} removido do calendário.`;}
+      return;
+    }
+    const target=(db.agenda||[]).find(x=>x.id===d.id);
     db.agenda=(db.agenda||[]).filter(x=>x.id!==d.id);
+    if(target){
+      const pt=db.patients.find(p=>p.id===target.pid);
+      if(pt && pt.proxRetorno===target.data){pt.proxRetorno='';markDirty('patients');}
+    }
     markDirty('agenda');
+    ui.agModal=null;ui.flash='Agendamento removido do calendário.';
   },
   agopen(d){if(d.pid){ui.ativo=d.pid;ui.cons=null;ui.aba='pac'}},
   selcons(d){ui.cons=d.id;ui.doc=false},
@@ -1525,7 +1563,7 @@ document.addEventListener('click',e=>{
     if(['selcons','opencons','pacsel','newcons'].includes(d.act))ui.draft=null;
     if(d.act!=='clear' && d.act!=='pacdel' && d.act!=='recdel' && d.act!=='meddel')ui.arm=null;
     if(ACT[d.act])ACT[d.act](d);
-    const noSave=['setmes','selcons','opencons','pacsel','filtro','closedoc','copyrich','copytext','authreset','exportdoc','resumoauto','gdocs','opendocs','agview','agtoday','agprev','agnext','agnew','agday','agclose','agclosebg','agstep2','agback','agpreset','agopen'];
+    const noSave=['setmes','selcons','opencons','pacsel','filtro','closedoc','copyrich','copytext','authreset','exportdoc','resumoauto','gdocs','opendocs','agview','agtoday','agprev','agnext','agnew','agday','agclose','agclosebg','agstep2','agback','agpreset','agopen','agedit'];
     if(noSave.includes(d.act)){isRemoteUpdate=true;render();isRemoteUpdate=false;}
     else render();
   }
