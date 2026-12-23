@@ -531,7 +531,7 @@ function agEventBtn(ev){
   const pref=ev.hora?ev.hora+' · ':'';
   const nm=pac(ev.pid).nome||'—';
   const label=`${d<0?'⚠ ':''}${pref}${ev.titulo} — ${nm}`;
-  return `<div class="ag-ev-row"><button type="button" class="ag-ev ${cls}" draggable="true" data-agdrag="1" data-act="agedit" data-pid="${ev.pid}" data-id="${ev.id}" data-src="${ev.source}" data-date="${ev.data}" data-hora="${E(ev.hora||'')}" data-titulo="${E(ev.titulo||'Reavaliação')}" title="${E(label)} (clique para editar)">${E(label)}</button><button type="button" class="ag-ev-x" data-act="agdel" data-id="${ev.id}" data-pid="${ev.pid}" data-src="${ev.source}" data-date="${ev.data}" title="Excluir do calendário">×</button></div>`;
+  return `<div class="ag-ev-row"><button type="button" class="ag-ev ${cls}" draggable="true" data-agdrag="1" data-act="agedit" data-pid="${ev.pid}" data-id="${ev.id}" data-src="${ev.source}" data-date="${ev.data}" data-hora="${E(ev.hora||'')}" data-titulo="${E(ev.titulo||'Reavaliação')}" title="${E(label)} (clique para editar)">${E(label)}</button><button type="button" class="ag-ev-x" data-act="agdel" data-id="${ev.id}" data-pid="${ev.pid}" data-src="${ev.source}" data-date="${ev.data}" title="${ui.arm==='agdel-'+ev.id?'Clique novamente para confirmar':'Excluir do calendário'}" style="${ui.arm==='agdel-'+ev.id?'background:#fee2e2;color:#991b1b;font-weight:700':''}">${ui.arm==='agdel-'+ev.id?'?':'×'}</button></div>`;
 }
 function agModalHTML(){
   const m=ui.agModal;if(!m)return '';
@@ -570,7 +570,7 @@ function agModalHTML(){
     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
       ${isEdit?`<button class="b s" type="button" data-act="agopen" data-pid="${m.pid}">Abrir ficha</button>`:`<button class="b s" type="button" data-act="agback">Voltar</button>`}
       <div style="display:flex;gap:8px">
-        ${isEdit?`<button class="b s" type="button" style="color:var(--bad)" data-act="agdel" data-id="${m.editId}" data-pid="${m.pid}" data-src="${m.editSrc||'agenda'}" data-date="${E(dt)}">Excluir</button>`:''}
+        ${isEdit?`<button class="b s" type="button" style="color:var(--bad)" data-act="agdel" data-id="${m.editId}" data-pid="${m.pid}" data-src="${m.editSrc||'agenda'}" data-date="${E(dt)}">${ui.arm==='agdel-'+m.editId?'Confirmar?':'Excluir'}</button>`:''}
         <button class="b s" type="button" data-act="agclose">Cancelar</button>
         <button class="b" type="button" data-act="agsave">${isEdit?'Salvar':'Agendar'}</button>
       </div>
@@ -616,14 +616,14 @@ V.agenda=()=>{
     title=ref.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     const dayEvs=byDate[ds]||[];
     body=`<div style="display:grid;gap:8px">${dayEvs.map(ev=>`<div class="li"><div>${agEventBtn(ev)}<div class="m" style="margin-top:4px">${E(pac(ev.pid).nome)}${ev.nota?' · '+E(ev.nota):''}</div></div>
-      <div style="display:flex;gap:6px"><button class="b s" type="button" data-act="nopen" data-pid="${ev.pid}">Abrir paciente</button>${ev.source==='agenda'?`<button class="x" type="button" data-act="agdel" data-id="${ev.id}" title="Remover agendamento">✕</button>`:''}</div></div>`).join('')||'<div class="empty">Nenhum agendamento neste dia.</div>'}</div>`;
+      <div style="display:flex;gap:6px"><button class="b s" type="button" data-act="nopen" data-pid="${ev.pid}">Abrir paciente</button>${ev.source==='agenda'?`<button class="x" type="button" data-act="agdel" data-id="${ev.id}" title="Remover agendamento" style="${ui.arm==='agdel-'+ev.id?'color:var(--bad);font-weight:700':''}">${ui.arm==='agdel-'+ev.id?'Confirmar?':'✕'}</button>`:''}</div></div>`).join('')||'<div class="empty">Nenhum agendamento neste dia.</div>'}</div>`;
   }
   const prox7=evs.filter(ev=>{const d=diff(ev.data);return d>=-7&&d<=7});
   const proxHTML=prox7.map(ev=>{
     const d=diff(ev.data);
     return `<div class="li"><div><b>${fmtD(ev.data)}${ev.hora?' · '+ev.hora:''}</b> — ${E(pac(ev.pid).nome)} <span class="pill ${d<0?'bad':d===0?'fin':'ret'}">${d<0?'atrasado ('+(-d)+' d)':d===0?'hoje':'em '+d+' d'}</span>
       <div class="m">${E(ev.titulo)}${ev.nota?' · '+E(ev.nota):''}</div></div>
-      <div style="display:flex;gap:6px"><button class="b s" type="button" data-act="nopen" data-pid="${ev.pid}">Abrir</button>${ev.source==='agenda'?`<button class="x" type="button" data-act="agdel" data-id="${ev.id}" title="Remover">✕</button>`:''}</div></div>`;
+      <div style="display:flex;gap:6px"><button class="b s" type="button" data-act="nopen" data-pid="${ev.pid}">Abrir</button>${ev.source==='agenda'?`<button class="x" type="button" data-act="agdel" data-id="${ev.id}" title="Remover" style="${ui.arm==='agdel-'+ev.id?'color:var(--bad);font-weight:700':''}">${ui.arm==='agdel-'+ev.id?'Confirmar?':'✕'}</button>`:''}</div></div>`;
   }).join('')||'<div class="empty">Nenhuma reavaliação próxima.</div>';
   return `${hd('Agenda','Próximos eventos, reavaliações e retornos')}
   <div class="card">
@@ -1293,6 +1293,9 @@ const ACT={
   },
   agdel(d){
     if(!d.id)return;
+    const armKey='agdel-'+d.id;
+    if(ui.arm!==armKey){ui.arm=armKey;return;}
+    ui.arm=null;
     if(d.src==='retorno' && d.pid){
       const pt=db.patients.find(p=>p.id===d.pid);
       if(pt){pt.proxRetorno='';markDirty('patients');ui.agModal=null;ui.flash=`Retorno de ${pt.nome} removido do calendário.`;}
@@ -1561,7 +1564,7 @@ document.addEventListener('click',e=>{
   if(d.act){
     if(isRestricted()&&RESTRICTED_ACTS.includes(d.act)){ui.msg='Recurso financeiro não disponível neste perfil.';render();return}
     if(['selcons','opencons','pacsel','newcons'].includes(d.act))ui.draft=null;
-    if(d.act!=='clear' && d.act!=='pacdel' && d.act!=='recdel' && d.act!=='meddel')ui.arm=null;
+    if(d.act!=='clear' && d.act!=='pacdel' && d.act!=='recdel' && d.act!=='meddel' && d.act!=='agdel')ui.arm=null;
     if(ACT[d.act])ACT[d.act](d);
     const noSave=['setmes','selcons','opencons','pacsel','filtro','closedoc','copyrich','copytext','authreset','exportdoc','resumoauto','gdocs','opendocs','agview','agtoday','agprev','agnext','agnew','agday','agclose','agclosebg','agstep2','agback','agpreset','agopen','agedit'];
     if(noSave.includes(d.act)){isRemoteUpdate=true;render();isRemoteUpdate=false;}
